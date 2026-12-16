@@ -312,3 +312,6 @@ html[data-accent]:not([data-accent="blue"]) {
 .custom-role-badge { background-size: 220% 100%; animation: custom-role-shimmer 3s linear infinite; }
 @keyframes custom-role-shimmer { 50% { filter: brightness(1.35); transform: translateY(-1px); } }
 @media (prefers-reduced-motion: reduce) { .custom-role-badge { animation: none; } }
+.partner-neon { animation: partner-neon-glow 3s ease-in-out infinite; }
+@keyframes partner-neon-glow { 50% { box-shadow: 0 0 28px color-mix(in oklab, var(--gold) 35%, transparent), 0 0 48px color-mix(in oklab, var(--primary) 18%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .partner-neon { animation: none; } }

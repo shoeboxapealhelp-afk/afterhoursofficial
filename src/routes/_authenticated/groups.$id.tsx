@@ -19,6 +19,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useIsPremium } from "@/lib/auth";
 import { GroupSettingsDialog } from "@/components/groups/GroupSettingsDialog";
 import { VoiceRoom } from "@/components/groups/VoiceRoom";
+import { GroupIcon, useGroupAssets } from "@/hooks/use-group-assets";
 import { errMsg, GROUP_COLS, PROFILE_COLS, type Group, type PublicProfile } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated/groups/$id")({
@@ -73,6 +74,7 @@ function GroupPage() {
   const [busy, setBusy] = useState(false);
   const [joinErr, setJoinErr] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const assets = useGroupAssets(id, q.data?.group.icon_path ?? null, q.data?.group.banner_path ?? null, q.data?.group.boost_count ?? 0);
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["group", id] }); qc.invalidateQueries({ queryKey: ["my-groups"] }); };
 
@@ -114,12 +116,14 @@ function GroupPage() {
   return (
     <div className="flex min-h-0 flex-1 md:h-[calc(100vh-4rem)]">
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b bg-surface-1 px-4 py-4 sm:px-6">
+        <header data-group-accent={g.accent_color} className={`relative isolate flex items-center gap-3 overflow-hidden border-b bg-surface-1 px-4 py-4 sm:px-6 ${g.boost_count >= 2 ? "bg-linear-to-r from-gold-soft via-surface-1 to-background" : ""}`}>
+          {assets.data?.banner && <img src={assets.data.banner} alt="" className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-25" />}
           <Button asChild variant="ghost" size="icon"><Link to="/groups" aria-label="Back to groups"><ArrowLeft /></Link></Button>
+          <GroupIcon url={assets.data?.icon} name={g.name} className="size-11" />
           <div className="min-w-0 flex-1">
             <h1 className="flex items-center gap-2 truncate font-display text-xl sm:text-2xl">
               {g.visibility === "private" ? <Lock className="size-3.5 shrink-0 text-gold" aria-label="Private room" /> : <Globe className="size-3.5 shrink-0 text-gold" aria-label="Public room" />}
-              <span className="truncate">{g.name}</span><PartnerMark partnered={g.partnered} />
+              <span className="truncate">{g.name}</span>{g.badge_tag && <span className="shrink-0 rounded-full border border-gold/40 bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold">{g.badge_tag}</span>}<PartnerMark partnered={g.partnered} />
             </h1>
             {myRole && <Button variant="ghost" size="sm" className="h-auto max-w-full justify-start px-0 text-xs text-muted-foreground" title="Copy group ID" onClick={() => { void navigator.clipboard.writeText(g.custom_id).then(() => toast.success("Group ID copied"), () => toast.error("Could not copy group ID")); }}><span className="truncate">#{g.custom_id}</span></Button>}
             <p className="text-xs text-muted-foreground">{members.length} {members.length === 1 ? "member" : "members"} · <span className="capitalize">{g.category}</span></p>
