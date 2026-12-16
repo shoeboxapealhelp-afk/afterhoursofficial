@@ -628,17 +628,23 @@ export type Database = {
       group_media: {
         Row: {
           background_path: string | null
+          entry_sound_path: string | null
+          exit_sound_path: string | null
           group_id: string
           sound_path: string | null
         }
         ComputedFields: never
         Insert: {
           background_path?: string | null
+          entry_sound_path?: string | null
+          exit_sound_path?: string | null
           group_id: string
           sound_path?: string | null
         }
         Update: {
           background_path?: string | null
+          entry_sound_path?: string | null
+          exit_sound_path?: string | null
           group_id?: string
           sound_path?: string | null
         }
@@ -767,6 +773,50 @@ export type Database = {
           },
         ]
       }
+      group_pins: {
+        Row: {
+          created_at: string
+          group_id: string
+          message_id: string
+          pinned_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_id: string
+          message_id: string
+          pinned_by: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          message_id?: string
+          pinned_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_pins_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_pins_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "group_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_pins_pinned_by_fkey"
+            columns: ["pinned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_voice_participants: {
         Row: {
           group_id: string
@@ -806,11 +856,15 @@ export type Database = {
       }
       groups: {
         Row: {
+          accent_color: string
+          badge_tag: string
+          banner_path: string | null
           boost_count: number
           category: string
           created_at: string
           custom_id: string
           description: string
+          icon_path: string | null
           id: string
           invite_slug: string | null
           last_message_at: string | null
@@ -822,11 +876,15 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accent_color?: string
+          badge_tag?: string
+          banner_path?: string | null
           boost_count?: number
           category?: string
           created_at?: string
           custom_id?: string
           description?: string
+          icon_path?: string | null
           id?: string
           invite_slug?: string | null
           last_message_at?: string | null
@@ -837,11 +895,15 @@ export type Database = {
           visibility?: string
         }
         Update: {
+          accent_color?: string
+          badge_tag?: string
+          banner_path?: string | null
           boost_count?: number
           category?: string
           created_at?: string
           custom_id?: string
           description?: string
+          icon_path?: string | null
           id?: string
           invite_slug?: string | null
           last_message_at?: string | null
@@ -1697,6 +1759,10 @@ export type Database = {
         }[]
       }
       partner_rank: { Args: { _user: string }; Returns: number }
+      pin_group_message: {
+        Args: { _group: string; _message: string }
+        Returns: undefined
+      }
       place_partner_group: {
         Args: { _gid: string; _place: number; _request?: string }
         Returns: undefined
@@ -1779,6 +1845,10 @@ export type Database = {
       }
       take_nour_quiz: { Args: { _answers: number[] }; Returns: string }
       unboost_group: { Args: { _gid: string }; Returns: undefined }
+      unpin_group_message: {
+        Args: { _group: string; _message: string }
+        Returns: undefined
+      }
       update_group: {
         Args: {
           _category: string
