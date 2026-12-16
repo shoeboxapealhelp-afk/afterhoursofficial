@@ -968,6 +968,73 @@ export type Database = {
           },
         ]
       }
+      moderator_applications: {
+        Row: {
+          age: number
+          contact_handle: string
+          created_at: string
+          experience: string
+          id: string
+          moderator_granted_at: string | null
+          motivation: string
+          review_note: string
+          reviewed_at: string | null
+          reviewer_id: string | null
+          status: string
+          timezone: string
+          user_id: string
+          weekly_availability: string
+        }
+        ComputedFields: never
+        Insert: {
+          age: number
+          contact_handle: string
+          created_at?: string
+          experience: string
+          id?: string
+          moderator_granted_at?: string | null
+          motivation: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          status?: string
+          timezone: string
+          user_id: string
+          weekly_availability: string
+        }
+        Update: {
+          age?: number
+          contact_handle?: string
+          created_at?: string
+          experience?: string
+          id?: string
+          moderator_granted_at?: string | null
+          motivation?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          status?: string
+          timezone?: string
+          user_id?: string
+          weekly_availability?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moderator_applications_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "moderator_applications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string
@@ -1232,6 +1299,30 @@ export type Database = {
         }
         Relationships: []
       }
+      root_administrators: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "root_administrators_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       slot_spins: {
         Row: {
           balance_after: number
@@ -1271,6 +1362,42 @@ export type Database = {
           won?: boolean
         }
         Relationships: []
+      }
+      staff_sessions: {
+        Row: {
+          created_at: string
+          id: string
+          last_activity: string
+          panel: string
+          revoked_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          last_activity?: string
+          panel: string
+          revoked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_activity?: string
+          panel?: string
+          revoked_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_badges: {
         Row: {
@@ -1352,6 +1479,55 @@ export type Database = {
         }
         Relationships: []
       }
+      username_requests: {
+        Row: {
+          created_at: string
+          id: string
+          reason: string
+          requested_username: string
+          reviewed_at: string | null
+          reviewer_id: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          reason?: string
+          requested_username: string
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: string
+          requested_username?: string
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "username_requests_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "username_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1423,6 +1599,11 @@ export type Database = {
         Returns: undefined
       }
       deny_partner_request: { Args: { _request: string }; Returns: undefined }
+      end_my_staff_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      end_staff_session: { Args: { _session: string }; Returns: undefined }
       forward_chat_message: {
         Args: {
           _destination: string
@@ -1445,6 +1626,10 @@ export type Database = {
           visibility: string
         }[]
       }
+      grant_application_moderator: {
+        Args: { _application: string }
+        Returns: undefined
+      }
       group_add_member: {
         Args: { _gid: string; _username: string }
         Returns: undefined
@@ -1463,12 +1648,17 @@ export type Database = {
         Returns: boolean
       }
       heartbeat_group_voice: { Args: { _gid: string }; Returns: undefined }
+      heartbeat_staff_session: {
+        Args: { _active: boolean; _session: string }
+        Returns: string
+      }
       is_group_member: {
         Args: { _gid: string; _uid: string }
         Returns: boolean
       }
       is_participant: { Args: { _cid: string; _uid: string }; Returns: boolean }
       is_restricted: { Args: { _uid: string }; Returns: boolean }
+      is_root_admin: { Args: { _uid: string }; Returns: boolean }
       join_group: {
         Args: { _gid: string; _password: string }
         Returns: undefined
@@ -1498,6 +1688,14 @@ export type Database = {
         Returns: string
       }
       request_group_partner: { Args: { _gid: string }; Returns: string }
+      review_moderator_application: {
+        Args: { _application: string; _note: string; _status: string }
+        Returns: undefined
+      }
+      review_username_request: {
+        Args: { _approve: boolean; _request: string }
+        Returns: undefined
+      }
       ring_group: { Args: { _gid: string }; Returns: string }
       send_chat_coins: {
         Args: { _amount: number; _destination: string; _kind: string }
@@ -1535,6 +1733,22 @@ export type Database = {
       shares_space: { Args: { _a: string; _b: string }; Returns: boolean }
       spin_slots: { Args: { _bet: number }; Returns: Json }
       start_conversation: { Args: { _other: string }; Returns: string }
+      start_staff_session: { Args: { _panel: string }; Returns: string }
+      submit_moderator_application: {
+        Args: {
+          _age: number
+          _availability: string
+          _contact: string
+          _experience: string
+          _motivation: string
+          _timezone: string
+        }
+        Returns: string
+      }
+      submit_username_request: {
+        Args: { _reason: string; _username: string }
+        Returns: string
+      }
       take_nour_quiz: { Args: { _answers: number[] }; Returns: string }
       unboost_group: { Args: { _gid: string }; Returns: undefined }
       update_group: {

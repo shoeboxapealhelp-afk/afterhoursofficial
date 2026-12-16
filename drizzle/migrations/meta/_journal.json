@@ -57,6 +57,13 @@
       "when": 1797416542573,
       "tag": "0007_patch_82_multi_boost_quantity",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797416673522,
+      "tag": "0008_patch_82_staff_applications",
+      "breakpoints": true
     }
   ]
 }
