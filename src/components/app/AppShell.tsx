@@ -24,7 +24,7 @@ const NAV = [
   { to: "/settings", label: "Settings", icon: Settings },
   { to: "/dev-logs", label: "Dev Logs", icon: ScrollText },
   { to: "/nour", label: "NourGroup", icon: HeartHandshake },
-  { to: "/gamble", label: "Donut SMP Arcade", icon: Dices },
+  { to: "/gamble", label: "AfterHours Gamble", icon: Dices },
   { to: "/tickets", label: "Tickets", icon: Ticket },
   { to: "/cash-out", label: "Cash out", icon: WalletCards },
 ] as const;

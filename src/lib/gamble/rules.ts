@@ -25,7 +25,7 @@ export function betError(bet: number | null, balance: number, pendingWin: number
   if (pendingWin > 0) return "Cash out or double your win first";
   if (!bet || !Number.isSafeInteger(bet)) return "Enter a whole-coin bet like 500k or 5m";
   if (bet > 100_000_000) return "Max bet is 100M coins";
-  if (bet > balance) return "Not enough website coins — request coins or receive a chat gift";
+  if (bet > balance) return "Not enough AfterHours gamble coins — request coins or receive a chat gift";
   return null;
 }
 

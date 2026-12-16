@@ -18,9 +18,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/gamble")({
   head: () => ({
     meta: [
-      { title: "Donut SMP Arcade — AfterHours" },
-      { name: "description", content: "Play the Donut SMP-inspired AfterHours slot arcade with website-only play coins." },
-      { property: "og:title", content: "Donut SMP Arcade — AfterHours" },
+      { title: "AfterHours Gamble — AfterHours" },
+      { name: "description", content: "Play the AfterHours slot arcade with website-only AfterHours gamble coins." },
+      { property: "og:title", content: "AfterHours Gamble — AfterHours" },
       { property: "og:description", content: "Spin, double down and cash winnings directly into your website play-coin balance." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/gamble")({
   component: GamblePage,
 });
 
-const ICON: Record<string, string> = { diamond: "🍩", emerald: "🪙", gold: "💰", creeper: "🍀", tnt: "⭐", pickaxe: "✨" };
+const ICON: Record<string, string> = { diamond: "🎰", emerald: "🪙", gold: "💰", creeper: "🍀", tnt: "⭐", pickaxe: "✨" };
 const ALL = Object.keys(ICON);
 type SpinResult = { won: boolean; payout: number; bet: number; reels: string[]; balance: number; cashed_out?: boolean };
 type Notice = { tone: "win" | "loss"; title: string; body: string };
@@ -85,15 +85,15 @@ function GamblePage() {
   return (
     <Page className="max-w-6xl">
       <PageHeader
-        title="Donut SMP Arcade"
-        subtitle="A Donut SMP-inspired arcade using website-only play coins. Not connected to Donut SMP accounts, money or items."
+        title="AfterHours Gamble"
+        subtitle="The AfterHours arcade uses website-only AfterHours gamble coins. No external accounts, money or items."
         actions={<div className="flex gap-2"><Button asChild variant="outline"><Link to="/tickets"><Ticket />Tickets</Link></Button><Button asChild variant="outline"><Link to="/cash-out">Cash out<ArrowRight /></Link></Button></div>}
       />
 
-      <section className="arcade-panel relative overflow-hidden rounded-2xl p-5 sm:p-7" aria-label="Donut SMP slot arcade">
+      <section className="arcade-panel relative overflow-hidden rounded-2xl p-5 sm:p-7" aria-label="AfterHours slot arcade">
         {notice?.tone === "win" && <div className="arcade-confetti" aria-hidden>{Array.from({ length: 16 }, (_, i) => <span key={i} style={{ "--i": i } as CSSProperties} />)}</div>}
         <div className="relative flex flex-wrap items-center justify-between gap-4">
-          <div><p className="arcade-kicker">DONUT SMP · WEBSITE PLAY COINS</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">Spin bright. Win coins. Stay on this site.</h2></div>
+          <div><p className="arcade-kicker">AFTERHOURS GAMBLE COINS</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">Spin bright. Win coins. Stay on this site.</h2></div>
           <TicketLauncher kind="chips" label="Request play coins" arcade disabled={Boolean(busy)} />
         </div>
 
@@ -120,15 +120,15 @@ function GamblePage() {
         <div className="relative mx-auto mt-6 max-w-2xl">
           {state.isError ? <div className="rounded-xl border bg-card p-4 text-card-foreground" role="alert"><p>{state.error.message}</p><Button className="mt-3" variant="outline" onClick={() => void state.refetch()}>Try again</Button></div>
             : pendingWin > 0 ? <section className="arcade-choice rounded-xl p-5"><p className="arcade-kicker">WINNER'S CHOICE</p><h3 className="mt-1 text-2xl font-black">{formatChips(pendingWin)} coins on the line</h3><p className="mt-2 text-sm">Double Down risks the whole pending win. Cash Out immediately adds the full payout to your website gambling balance—no ticket or staff approval.</p><div className="mt-4 flex flex-wrap gap-3"><Button className="arcade-button" disabled={Boolean(busy)} onClick={() => void runSpin("double")}>{busy === "double" ? <Loader2 className="animate-spin" /> : <Dices />}Double Down</Button><Button className="arcade-button" disabled={Boolean(busy)} onClick={() => void runSpin("cashout")}>{busy === "cashout" ? <Loader2 className="animate-spin" /> : <Coins />}{busy === "cashout" ? "Cashing out…" : "Cash Out to balance"}</Button></div></section>
-            : <form className="arcade-choice space-y-3 rounded-xl p-5" onSubmit={(event) => { event.preventDefault(); if (!invalid && bet) { setRequestedBet(bet); setConfirm(true); } }}><Label htmlFor="bet">Bet in website coins (maximum 100M)</Label><div className="flex flex-col gap-2 sm:flex-row"><Input id="bet" value={betText} onChange={(event) => setBetText(event.target.value)} placeholder="e.g. 5m" className="bg-card text-card-foreground" disabled={Boolean(busy)} /><Button className="arcade-button" disabled={Boolean(invalid) || Boolean(busy) || state.isPending}>{busy === "spin" ? <Loader2 className="animate-spin" /> : <Dices />}Spin</Button></div><div className="flex flex-wrap gap-2">{["100k", "1m", "10m", "100m"].map((value) => <Button key={value} type="button" size="sm" variant="outline" className="bg-card text-card-foreground" onClick={() => setBetText(value)}>{value.toUpperCase()}</Button>)}<Button type="button" size="sm" variant="outline" className="bg-card text-card-foreground" disabled={!allInBet(balance) || Boolean(busy)} onClick={() => { const amount = allInBet(balance); if (amount) setBetText(String(amount)); }}>ALL IN</Button></div>{invalid && betText && <p className="text-sm font-semibold" role="alert">{invalid}</p>}</form>}
+            : <form className="arcade-choice space-y-3 rounded-xl p-5" onSubmit={(event) => { event.preventDefault(); if (!invalid && bet) { setRequestedBet(bet); setConfirm(true); } }}><Label htmlFor="bet">Bet in AfterHours gamble coins (maximum 100M)</Label><div className="flex flex-col gap-2 sm:flex-row"><Input id="bet" value={betText} onChange={(event) => setBetText(event.target.value)} placeholder="e.g. 5m" className="bg-card text-card-foreground" disabled={Boolean(busy)} /><Button className="arcade-button" disabled={Boolean(invalid) || Boolean(busy) || state.isPending}>{busy === "spin" ? <Loader2 className="animate-spin" /> : <Dices />}Spin</Button></div><div className="flex flex-wrap gap-2">{["100k", "1m", "10m", "100m"].map((value) => <Button key={value} type="button" size="sm" variant="outline" className="bg-card text-card-foreground" onClick={() => setBetText(value)}>{value.toUpperCase()}</Button>)}<Button type="button" size="sm" variant="outline" className="bg-card text-card-foreground" disabled={!allInBet(balance) || Boolean(busy)} onClick={() => { const amount = allInBet(balance); if (amount) setBetText(String(amount)); }}>ALL IN</Button></div>{invalid && betText && <p className="text-sm font-semibold" role="alert">{invalid}</p>}</form>}
         </div>
       </section>
 
-      <section aria-labelledby="spin-history"><div className="flex items-center justify-between"><h2 id="spin-history" className="font-display text-2xl">Your recent spins</h2><Button variant="ghost" size="sm" onClick={() => void state.refetch()}>Refresh</Button></div>{!state.data?.history.length ? <p className="mt-3 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No spins yet. Request website coins or receive a coin gift in chat to get started.</p> : <ul className="mt-3 divide-y rounded-xl border bg-card">{state.data.history.slice(0, 10).map((spin) => <li key={spin.id} className="flex items-center justify-between gap-3 p-4 text-sm"><div><p className="font-medium">{spin.spin_kind === "double" ? "Double Down" : "Spin"} · {formatChips(Number(spin.bet))} coins</p><p className="text-xs text-muted-foreground">{spin.reels.map((symbol) => ICON[symbol] ?? symbol).join(" ")} · {new Date(spin.created_at).toLocaleString()}{spin.rescue_status ? ` · ${spin.rescue_status}` : ""}</p></div><span className={spin.won ? "font-semibold text-success" : "font-semibold text-destructive"}>{spin.won ? `WON ${formatChips(Number(spin.payout))}` : "LOST"}</span></li>)}</ul>}</section>
+      <section aria-labelledby="spin-history"><div className="flex items-center justify-between"><h2 id="spin-history" className="font-display text-2xl">Your recent spins</h2><Button variant="ghost" size="sm" onClick={() => void state.refetch()}>Refresh</Button></div>{!state.data?.history.length ? <p className="mt-3 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">No spins yet. Request AfterHours gamble coins or receive a coin gift in chat to get started.</p> : <ul className="mt-3 divide-y rounded-xl border bg-card">{state.data.history.slice(0, 10).map((spin) => <li key={spin.id} className="flex items-center justify-between gap-3 p-4 text-sm"><div><p className="font-medium">{spin.spin_kind === "double" ? "Double Down" : "Spin"} · {formatChips(Number(spin.bet))} coins</p><p className="text-xs text-muted-foreground">{spin.reels.map((symbol) => ICON[symbol] ?? symbol).join(" ")} · {new Date(spin.created_at).toLocaleString()}{spin.rescue_status ? ` · ${spin.rescue_status}` : ""}</p></div><span className={spin.won ? "font-semibold text-success" : "font-semibold text-destructive"}>{spin.won ? `WON ${formatChips(Number(spin.payout))}` : "LOST"}</span></li>)}</ul>}</section>
 
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>
-          <AlertDialogHeader><div className="mx-auto flex size-14 items-center justify-center rounded-xl bg-gold-soft text-3xl" aria-hidden>🍩</div><AlertDialogTitle className="text-center">Bet {requestedBet ? formatChips(requestedBet) : ""} website coins?</AlertDialogTitle><AlertDialogDescription className="text-center">A win lets you Double Down or Cash Out the full payout directly to your gambling balance. A loss removes only the staked play coins. No real payment or Donut SMP money is involved.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogHeader><div className="mx-auto flex size-14 items-center justify-center rounded-xl bg-gold-soft text-3xl" aria-hidden>🪙</div><AlertDialogTitle className="text-center">Bet {requestedBet ? formatChips(requestedBet) : ""} AfterHours gamble coins?</AlertDialogTitle><AlertDialogDescription className="text-center">A win lets you Double Down or Cash Out the full payout directly to your gambling balance. A loss removes only the staked play coins. No real payment or external balance is involved.</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => void runSpin("spin")}>Spin</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

@@ -25,9 +25,9 @@ function CashOutPage() {
         <div className="mx-auto grid size-20 place-items-center rounded-2xl bg-gold-soft text-gold"><Construction className="size-10" aria-hidden /></div>
         <p className="arcade-kicker mt-6">UNDER MAINTENANCE</p>
         <h2 id="cash-out-status" className="mt-2 font-display text-4xl">Coming soon!</h2>
-        <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed">When you win and press Cash Out in the Donut SMP arcade, the payout already goes straight into your website gambling balance. You can use those coins for more spins or send them in chats. Future spending options will appear here.</p>
-        <p className="mx-auto mt-4 max-w-lg rounded-xl bg-background/60 p-4 text-sm font-medium">No real-money cash-out is available. These are website-only play coins, and this website is not connected to Donut SMP money, accounts or items.</p>
-        <Button asChild className="arcade-button mt-6"><Link to="/gamble"><Coins />Back to Donut SMP Arcade<ArrowRight /></Link></Button>
+        <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed">When you win and press Cash Out in AfterHours Gamble, the payout already goes straight into your AfterHours gambling balance. You can use those coins for more spins or send them in chats. Future spending options will appear here.</p>
+        <p className="mx-auto mt-4 max-w-lg rounded-xl bg-background/60 p-4 text-sm font-medium">No real-money cash-out is available. These are AfterHours-only gamble coins, with no external money, accounts or items.</p>
+        <Button asChild className="arcade-button mt-6"><Link to="/gamble"><Coins />Back to AfterHours Gamble<ArrowRight /></Link></Button>
       </section>
     </Page>
   );
