@@ -17,7 +17,6 @@ import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
-import { Route as AuthenticatedDebtsRouteImport } from './routes/_authenticated/debts'
 import { Route as AuthenticatedDevLogsRouteImport } from './routes/_authenticated/dev-logs'
 import { Route as AuthenticatedGambleRouteImport } from './routes/_authenticated/gamble'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
@@ -75,11 +74,6 @@ const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedDebtsRoute = AuthenticatedDebtsRouteImport.update({
-  id: '/debts',
-  path: '/debts',
-  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDevLogsRoute = AuthenticatedDevLogsRouteImport.update({
   id: '/dev-logs',
@@ -183,7 +177,6 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
-  '/debts': typeof AuthenticatedDebtsRoute
   '/dev-logs': typeof AuthenticatedDevLogsRoute
   '/gamble': typeof AuthenticatedGambleRoute
   '/home': typeof AuthenticatedHomeRoute
@@ -211,7 +204,6 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
-  '/debts': typeof AuthenticatedDebtsRoute
   '/dev-logs': typeof AuthenticatedDevLogsRoute
   '/gamble': typeof AuthenticatedGambleRoute
   '/home': typeof AuthenticatedHomeRoute
@@ -240,7 +232,6 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
-  '/_authenticated/debts': typeof AuthenticatedDebtsRoute
   '/_authenticated/dev-logs': typeof AuthenticatedDevLogsRoute
   '/_authenticated/gamble': typeof AuthenticatedGambleRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
@@ -270,7 +261,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/terms'
-    | '/debts'
     | '/dev-logs'
     | '/gamble'
     | '/home'
@@ -298,7 +288,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/terms'
-    | '/debts'
     | '/dev-logs'
     | '/gamble'
     | '/home'
@@ -326,7 +315,6 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/terms'
-    | '/_authenticated/debts'
     | '/_authenticated/dev-logs'
     | '/_authenticated/gamble'
     | '/_authenticated/home'
@@ -418,13 +406,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/debts': {
-      id: '/_authenticated/debts'
-      path: '/debts'
-      fullPath: '/debts'
-      preLoaderRoute: typeof AuthenticatedDebtsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dev-logs': {
       id: '/_authenticated/dev-logs'
@@ -571,7 +552,6 @@ const AuthenticatedMessagesRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedDebtsRoute: typeof AuthenticatedDebtsRoute
   AuthenticatedDevLogsRoute: typeof AuthenticatedDevLogsRoute
   AuthenticatedGambleRoute: typeof AuthenticatedGambleRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
@@ -588,7 +568,6 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedDebtsRoute: AuthenticatedDebtsRoute,
   AuthenticatedDevLogsRoute: AuthenticatedDevLogsRoute,
   AuthenticatedGambleRoute: AuthenticatedGambleRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
