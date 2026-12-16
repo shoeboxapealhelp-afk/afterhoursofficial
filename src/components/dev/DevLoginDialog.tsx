@@ -14,6 +14,9 @@ import { lovable } from "@/integrations/lovable-client";
 
 export function DevLoginDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { start, active } = useDevSession();
+  const { session, ready } = useAuth();
+  const router = useRouter();
+  const navigate = useNavigate();
   const login = useServerFn(devLogin);
   const loginMutation = useMutation({ mutationFn: login });
   const [busy, setBusy] = useState(false);
