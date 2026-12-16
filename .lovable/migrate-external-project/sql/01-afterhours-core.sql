@@ -252,6 +252,7 @@ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS
 $$;
 REVOKE EXECUTE ON FUNCTION public.is_restricted(uuid) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.is_restricted(uuid) TO authenticated, service_role;
+CREATE POLICY "participants send direct messages" ON public.direct_messages FOR INSERT TO authenticated WITH CHECK (sender_id = (select auth.uid()) AND public.is_participant(conversation_id, (select auth.uid())) AND NOT public.is_restricted((select auth.uid())));
 CREATE POLICY "members send group messages" ON public.group_messages FOR INSERT TO authenticated WITH CHECK (
   sender_id = (select auth.uid())
   AND public.is_group_member(group_id, (select auth.uid()))
