@@ -74,7 +74,7 @@ function Discover() {
         </div>
 
         {session && <Link to="/gamble" className="arcade-panel lift block rounded-2xl p-5">
-          <div className="flex items-center gap-4"><Dices className="size-8 shrink-0" /><span className="min-w-0 flex-1"><span className="arcade-kicker block">NEW ARCADE</span><span className="mt-1 block font-display text-xl">Minecraft Gamble</span><span className="mt-1 block text-sm">Bright reels, fictional chips, moderator tickets and absolutely no real payments.</span></span><ArrowRight className="shrink-0" /></div>
+          <div className="flex items-center gap-4"><Dices className="size-8 shrink-0" /><span className="min-w-0 flex-1"><span className="arcade-kicker block">DONUT SMP PLAY COINS</span><span className="mt-1 block font-display text-xl">Donut SMP Arcade</span><span className="mt-1 block text-sm">Website-only gambling coins, instant win cash-out and chat coin gifts. No Donut SMP money or real payments.</span></span><ArrowRight className="shrink-0" /></div>
         </Link>}
 
         <section>

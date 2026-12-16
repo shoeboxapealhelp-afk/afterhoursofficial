@@ -37,4 +37,7 @@ use the editor.
 - The source omitted its base table migrations, so the reconstructed core and later source updates live in the AfterHours migration series. Keep their archived SQL under `.lovable/migrate-external-project/sql/` for provenance.
 - Keep the AfterHours Helper on streaming `openai/gpt-6-astra` calls without client-side generation deadlines. GIF search remains server-side and reads `GIPHY_API_KEY` only when configured.
 - Storage buckets enforce media size and MIME limits; upload policies enforce ownership and boost/membership rules without duplicating checks against potentially absent upload metadata.
+- Donut SMP coins remain website-only play money; winning cash-out credits `chip_wallets` directly and never creates a staff ticket.
+- Chat images and coin gifts go through `src/lib/chat.functions.ts`; database functions enforce membership and atomic debit/claim rules, while direct table inserts stay limited to text/GIF messages.
+- Private chat media paths start with `dm/` or `group/`, then the destination and uploader IDs; storage policies use those segments for participant/member access.
 

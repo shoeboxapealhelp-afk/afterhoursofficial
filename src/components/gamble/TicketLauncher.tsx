@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -8,18 +8,23 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useMyProfile } from "@/lib/auth";
 import { openArcadeTicket } from "@/lib/gamble/arcade.functions";
-import { CHIP_TIERS, KIND_LABEL, type TicketKind } from "@/lib/gamble/rules";
+import { CHIP_TIERS, KIND_LABEL, type NewTicketKind } from "@/lib/gamble/rules";
 import { formatChips } from "@/lib/gamble/chips";
 
-export function TicketLauncher({ kind, label, disabled = false, disabledReason = "", arcade = false }: { kind: TicketKind; label: string; disabled?: boolean; disabledReason?: string; arcade?: boolean }) {
+export function TicketLauncher({ kind, label, disabled = false, disabledReason = "", arcade = false }: { kind: NewTicketKind; label: string; disabled?: boolean; disabledReason?: string; arcade?: boolean }) {
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState<number>(1_000_000);
-  const [ign, setIgn] = useState("");
+  const [username, setUsername] = useState("");
   const [subject, setSubject] = useState(KIND_LABEL[kind]);
+  const { data: profile } = useMyProfile();
   const submit = useServerFn(openArcadeTicket);
   const qc = useQueryClient();
   const navigate = useNavigate();
+  useEffect(() => {
+    if (profile?.username) setUsername((current) => current || profile.username);
+  }, [profile?.username]);
   const mutation = useMutation({
     mutationFn: submit,
     onSuccess: async (id) => {
@@ -42,19 +47,16 @@ export function TicketLauncher({ kind, label, disabled = false, disabledReason =
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{KIND_LABEL[kind]}</DialogTitle>
-            <DialogDescription>Free fictional play chips only. No money, server coins or Minecraft items are exchanged. Chat and attach pictures after opening your ticket.</DialogDescription>
+            <DialogDescription>{kind === "chips" ? "Request free website-only play coins. Use your AfterHours username; no Minecraft IGN, Donut SMP money or real payment is involved." : "Open a private room with AfterHours Moderation. Chat and attach pictures after opening your ticket."}</DialogDescription>
           </DialogHeader>
-          <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); mutation.mutate({ data: { kind, amount: kind === "chips" ? amount : 0, ign: kind === "chips" ? ign : "", subject } }); }}>
+          <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); mutation.mutate({ data: { kind, amount: kind === "chips" ? amount : 0, ign: kind === "chips" ? username : "", subject } }); }}>
             {kind === "chips" && <>
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Chip request amount">
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Coin request amount">
                 {CHIP_TIERS.map((tier) => <Button key={tier} type="button" variant={amount === tier ? "default" : "outline"} aria-pressed={amount === tier} onClick={() => setAmount(tier)}>{formatChips(tier)} coins</Button>)}
               </div>
-              <div className="space-y-2"><Label htmlFor="minecraft-ign">Pls write your Minecraft username</Label><Input id="minecraft-ign" value={ign} onChange={(event) => setIgn(event.target.value)} minLength={3} maxLength={16} pattern="[A-Za-z0-9_]{3,16}" autoComplete="off" required /></div>
-              <p className="rounded-lg bg-gold-soft p-3 text-sm font-medium">Upload proof of having Coconut coins 🥥 in the ticket chat after it opens. PNG, JPG, WebP or GIF, up to 100MB each.</p>
+              <div className="space-y-2"><Label htmlFor="website-username">Your website username</Label><Input id="website-username" value={username} onChange={(event) => setUsername(event.target.value)} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" autoComplete="username" required /></div>
+              <p className="rounded-lg bg-gold-soft p-3 text-sm font-medium">This is only a request for website play coins. It does not connect to Donut SMP or any external balance.</p>
             </>}
-            {kind === "debt" && <p className="text-sm">Staff can clear your fictional chip debt after reviewing your ticket. You do not owe any real payment or Minecraft items.</p>}
-            {kind === "cashout" && <p className="text-sm">Your pending win is reserved in this ticket. Payment Complete banks it as playable chips; Payment Incomplete returns it to your pending winnings.</p>}
-            {kind === "report" && <p className="text-sm">Use this private room to report an arcade or ticket issue to AfterHours Moderation.</p>}
             <div className="space-y-2"><Label htmlFor={`ticket-subject-${kind}`}>Ticket subject</Label><Input id={`ticket-subject-${kind}`} value={subject} onChange={(event) => setSubject(event.target.value)} minLength={3} maxLength={200} required /></div>
             <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Opening…" : "Open ticket"}</Button>
           </form>

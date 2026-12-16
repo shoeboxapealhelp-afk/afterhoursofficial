@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bell, CircleDollarSign, Compass, Crown, Dices, HeartHandshake, Home, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, ScrollText, Settings, Ticket, UserRound, Users } from "lucide-react";
+import { Bell, Compass, Crown, Dices, HeartHandshake, Home, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, ScrollText, Settings, Ticket, UserRound, Users, WalletCards } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useMyProfile, usePremiumLive } from "@/lib/auth";
 import { useConversations } from "@/lib/data";
@@ -24,9 +24,9 @@ const NAV = [
   { to: "/settings", label: "Settings", icon: Settings },
   { to: "/dev-logs", label: "Dev Logs", icon: ScrollText },
   { to: "/nour", label: "NourGroup", icon: HeartHandshake },
-  { to: "/gamble", label: "Minecraft Gamble", icon: Dices },
+  { to: "/gamble", label: "Donut SMP Arcade", icon: Dices },
   { to: "/tickets", label: "Tickets", icon: Ticket },
-  { to: "/debts", label: "Debts", icon: CircleDollarSign },
+  { to: "/cash-out", label: "Cash out", icon: WalletCards },
 ] as const;
 
 /** NourGroup nav label: hidden for members once archived, renamed for developers. */

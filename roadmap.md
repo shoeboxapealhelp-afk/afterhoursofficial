@@ -1,9 +1,8 @@
-# AfterHours migration
+# AfterHours
 
-- [x] Import the complete interface and feature code while preserving target platform files.
-- [x] Connect Lovable Auth, profiles, roles and developer administration.
-- [x] Recreate the database, storage buckets, access policies and realtime subscriptions.
-- [x] Run source tests, build checks and desktop/phone browser verification, including data, AI, voice and avatar flows.
+- [x] Replace Minecraft/debt gambling with Donut SMP website-only coins and instant win cash-out.
+- [x] Add private chat image uploads and first-recipient coin gifts to groups and direct messages.
+- [x] Replace the debts screen with Cash out — coming soon and remove the old gamble tests.
+- [x] Verify coin balances, gift claiming, chat images, arcade play and desktop/phone layouts.
 - [ ] Existing users, application records and uploaded files await source exports.
-- [x] Live GIF search and GIF sending verified with the existing GIPHY credential.
 - [ ] The first real administrator awaits the user's first app sign-in and an admin-role grant.

@@ -59,7 +59,7 @@ function Home() {
       <Link to="/gamble" className="arcade-panel lift block rounded-2xl p-5">
         <div className="flex items-center gap-4">
           <span className="arcade-stat grid size-12 shrink-0 place-items-center"><Dices className="size-6" /></span>
-          <span className="min-w-0 flex-1"><span className="arcade-kicker block">FREE PLAY ARCADE</span><span className="mt-1 block font-display text-xl">Minecraft Gamble</span><span className="mt-1 block text-sm">Spin for fictional chips, open tickets and visit the Hall of Shame.</span></span>
+          <span className="min-w-0 flex-1"><span className="arcade-kicker block">DONUT SMP PLAY COINS</span><span className="mt-1 block font-display text-xl">Donut SMP Arcade</span><span className="mt-1 block text-sm">Spin with website-only coins, cash wins into your balance and send coin gifts in chat.</span></span>
           <ArrowRight className="shrink-0" />
         </div>
       </Link>
