@@ -891,6 +891,49 @@ export type Database = {
           },
         ]
       }
+      group_soundboard_clips: {
+        Row: {
+          created_at: string
+          created_by: string
+          group_id: string
+          id: string
+          name: string
+          path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          group_id: string
+          id?: string
+          name: string
+          path: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          group_id?: string
+          id?: string
+          name?: string
+          path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_soundboard_clips_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_soundboard_clips_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_voice_participants: {
         Row: {
           group_id: string
@@ -1760,6 +1803,10 @@ export type Database = {
         Args: { _gid: string; _role: string }
         Returns: undefined
       }
+      delete_soundboard_clip: {
+        Args: { _clip: string; _gid: string }
+        Returns: undefined
+      }
       deny_partner_request: { Args: { _request: string }; Returns: undefined }
       end_my_staff_sessions: {
         Args: Record<PropertyKey, never>
@@ -1849,6 +1896,7 @@ export type Database = {
         Args: { _gid: string; _place: number; _request?: string }
         Returns: undefined
       }
+      play_soundboard_clip: { Args: { _clip: string }; Returns: undefined }
       redeem_group_invite: {
         Args: { _password?: string; _slug: string }
         Returns: string
@@ -1865,6 +1913,10 @@ export type Database = {
       ring_group: { Args: { _gid: string }; Returns: string }
       save_group_custom_role: {
         Args: { _color: string; _gid: string; _name: string; _role: string }
+        Returns: string
+      }
+      save_soundboard_clip: {
+        Args: { _gid: string; _name: string; _path: string }
         Returns: string
       }
       send_chat_coins: {
