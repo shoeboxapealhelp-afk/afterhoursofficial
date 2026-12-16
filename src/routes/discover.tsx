@@ -28,7 +28,7 @@ export const Route = createFileRoute("/discover")({
 
 function DiscoverGroupCard({ g }: { g: Group }) {
   const assets = useGroupAssets(g.id, g.icon_path, g.banner_path, g.boost_count);
-  return <Link to="/groups/$id" params={{ id: g.id }} className={`surface-card lift relative isolate block overflow-hidden p-5 ${g.partnered ? "partner-neon" : ""}`}>
+  return <Link to="/groups/$id" params={{ id: g.id }} data-group-accent={g.accent_color} className={`surface-card lift relative isolate block overflow-hidden p-5 ${g.partnered ? "partner-neon" : ""}`}>
     {assets.data?.banner && <img src={assets.data.banner} alt="" loading="lazy" className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-25" />}
     <div className="flex items-center gap-3"><GroupIcon url={assets.data?.icon} name={g.name} className="size-10" /><div className="min-w-0"><p className="text-xs uppercase tracking-widest text-gold">{g.category}</p><h3 className="mt-1 truncate font-display text-lg">{g.name}</h3></div></div>
     <div className="mt-2 flex flex-wrap items-center gap-2">{g.badge_tag && <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold">{g.badge_tag}</span>}<PartnerMark partnered={g.partnered} />{g.boost_count > 0 && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">⚡ {g.boost_count}</span>}</div>

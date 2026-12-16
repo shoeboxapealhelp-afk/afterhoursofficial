@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boostPerks, placeOnPodium, validateGroupMedia } from '@/lib/boosts';
+import { boostCapacity, boostPerks, pinLimit, placeOnPodium, validateGroupMedia } from '@/lib/boosts';
 describe('Patch 8.2 perk rules', () => {
   it('unlocks custom invite at 1 boost', () => { expect(boostPerks(0).invite).toBe(false); expect(boostPerks(1).invite).toBe(true); });
   it('unlocks group background at 2 boosts', () => { expect(boostPerks(1).background).toBe(false); expect(boostPerks(2).background).toBe(true); });
@@ -10,6 +10,8 @@ describe('Patch 8.2 perk rules', () => {
     expect(boostPerks(7).customRoles).toBe(false); expect(boostPerks(8).customRoles).toBe(true);
     expect(boostPerks(9).soundboard).toBe(false); expect(boostPerks(10).soundboard).toBe(true);
   });
+  it('raises pins from 5 to 20 at Tier 1', () => { expect(pinLimit(0)).toBe(5); expect(pinLimit(1)).toBe(20); });
+  it('counts Premium and extra boosts as allocatable units', () => { expect(boostCapacity(false, 0)).toBe(0); expect(boostCapacity(true, 0)).toBe(2); expect(boostCapacity(true, 3)).toBe(5); expect(boostCapacity(false, 3)).toBe(3); });
   it('accepts a 200MB image and rejects a larger image', () => { expect(() => validateGroupMedia({size:200*1024*1024,type:'image/png'},'background')).not.toThrow(); expect(() => validateGroupMedia({size:200*1024*1024+1,type:'image/png'},'background')).toThrow(); });
   it('accepts a 100MB MP3 and rejects a larger MP3', () => { expect(() => validateGroupMedia({size:100*1024*1024,type:'audio/mpeg'},'sound')).not.toThrow(); expect(() => validateGroupMedia({size:100*1024*1024+1,type:'audio/mpeg'},'sound')).toThrow(); });
   it('call sounds must be MP3', () => { expect(() => validateGroupMedia({size:100,type:'audio/wav'},'sound')).toThrow(); });

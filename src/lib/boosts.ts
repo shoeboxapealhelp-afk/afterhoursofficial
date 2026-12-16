@@ -23,6 +23,12 @@ export function boostPerks(count: number, uniqueBoosters = 0) {
     partner: uniqueBoosters > 3,
   };
 }
+export function pinLimit(boostCount: number) {
+  return boostCount >= 1 ? 20 : 5;
+}
+export function boostCapacity(isPremium: boolean, extraBoosts: number) {
+  return (isPremium ? 2 : 0) + Math.max(0, extraBoosts);
+}
 export function placeOnPodium<T extends { group_id: string; place: number }>(rows: T[], groupId: string, place: number) {
   if (![1, 2, 3].includes(place)) throw new Error('Invalid place');
   return [...rows.filter(r => r.group_id !== groupId).map(r => ({ ...r, place: r.place >= place ? r.place + 1 : r.place })).filter(r => r.place <= 3), { group_id: groupId, place }].sort((a,b) => a.place-b.place);

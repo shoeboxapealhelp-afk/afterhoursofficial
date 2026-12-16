@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/groups/")({
 function GroupCard({ g, meta }: { g: Group; meta?: string }) {
   const assets = useGroupAssets(g.id, g.icon_path, g.banner_path, g.boost_count);
   return (
-    <Link to="/groups/$id" params={{ id: g.id }} className={`surface-card lift relative isolate block overflow-hidden p-6 ${g.partnered ? "partner-neon" : ""}`}>
+    <Link to="/groups/$id" params={{ id: g.id }} data-group-accent={g.accent_color} className={`surface-card lift relative isolate block overflow-hidden p-6 ${g.partnered ? "partner-neon" : ""}`}>
       {assets.data?.banner && <img src={assets.data.banner} alt="" loading="lazy" className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-20" />}
       <GroupIcon url={assets.data?.icon} name={g.name} className="mb-3 size-10" />
       {g.badge_tag && <span className="mb-2 inline-block rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold">{g.badge_tag}</span>}

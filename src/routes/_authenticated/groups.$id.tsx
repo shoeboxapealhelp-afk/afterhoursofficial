@@ -1,5 +1,5 @@
 import { PartnerMark } from "@/components/groups/PartnerMark";
-import { boostPerks } from "@/lib/boosts";
+import { boostCapacity, boostPerks } from "@/lib/boosts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -198,7 +198,7 @@ function BoostSection({ g, myRole, uid, onChanged }: { g: Group; myRole: string 
   const mine = boosts.data ?? [];
   const allocatedHere = mine.find((boost) => boost.group_id === g.id)?.quantity ?? 0;
   const used = mine.reduce((sum, boost) => sum + boost.quantity, 0);
-  const capacity = (premium ? 2 : 0) + (allowance.data ?? 0);
+  const capacity = boostCapacity(!!premium, allowance.data ?? 0);
   const remaining = Math.max(0, capacity - used);
   const count = g.boost_count ?? 0;
   const perks = boostPerks(count);
