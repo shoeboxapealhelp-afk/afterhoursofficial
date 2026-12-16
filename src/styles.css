@@ -305,3 +305,7 @@ html[data-accent]:not([data-accent="blue"]) {
   .arcade-button, .arcade-lights span, .arcade-reel-spinning, .arcade-win { animation: none !important; }
   .arcade-confetti { display: none; }
 }
+
+.chat-notice-progress { animation: chat-notice-progress 4s linear forwards; }
+@keyframes chat-notice-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .chat-notice-progress { animation: none; } }
