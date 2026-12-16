@@ -28,3 +28,13 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## AfterHours architecture
+
+- Keep the imported AfterHours screens in their existing route and component files; leave generated Lovable Auth and Cloud integration files unchanged.
+- Lovable Auth owns identity and hosted credential steps. The custom auth screen collects only method, email and profile pre-fill; `profiles.id` is a plain Lovable Auth user UUID.
+- Issue developer sessions only after a signed-in `admin` role check. Permanent account deletion uses the server-only Identity API client, never browser credentials or the former shared developer login.
+- The source omitted its base table migrations, so the reconstructed core and later source updates live in the AfterHours migration series. Keep their archived SQL under `.lovable/migrate-external-project/sql/` for provenance.
+- Keep the AfterHours Helper on streaming `openai/gpt-6-astra` calls without client-side generation deadlines. GIF search remains server-side and reads `GIPHY_API_KEY` only when configured.
+- Storage buckets enforce media size and MIME limits; upload policies enforce ownership and boost/membership rules without duplicating checks against potentially absent upload metadata.
+
