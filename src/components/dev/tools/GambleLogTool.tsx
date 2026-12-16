@@ -25,7 +25,7 @@ export function GambleLogTool() {
   useEffect(() => { void refresh(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="space-y-6 pt-3">
-      <div className="flex items-center justify-between gap-2"><div><h3 className="font-semibold">Minecraft Gamble log</h3><p className="text-sm text-muted-foreground">Every spin, ticket message, image path, participant and decision (fictional chips only).</p></div><Button size="sm" variant="outline" disabled={busy} onClick={() => void refresh()}>Refresh</Button></div>
+      <div className="flex items-center justify-between gap-2"><div><h3 className="font-semibold">Donut SMP website coin log</h3><p className="text-sm text-muted-foreground">Every spin, instant cash-out, chat coin transfer, ticket message, image path, participant and decision.</p></div><Button size="sm" variant="outline" disabled={busy} onClick={() => void refresh()}>Refresh</Button></div>
       <section>
         <h4 className="font-semibold">Bets and outcomes</h4>
         {rows?.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No spins yet.</p>}

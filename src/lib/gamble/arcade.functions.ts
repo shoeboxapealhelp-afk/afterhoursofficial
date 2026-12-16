@@ -14,7 +14,7 @@ export const arcadeState = createServerFn({method:'GET'}).middleware([requireSup
  const {data:history,error:he}=await context.supabase.from('slot_spins').select('*').eq('user_id',context.userId).order('created_at',{ascending:false}).limit(20);if(he) throw new Error(he.message);
  return {wallet,history:history??[]};
 });
-export const arcadePlay = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>z.object({action:z.enum(['spin','double']),bet:z.number().int().min(0).max(100_000_000)}).parse(v)).handler(async({context,data})=>{
+export const arcadePlay = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>z.object({action:z.enum(['spin','double','cashout']),bet:z.number().int().min(0).max(100_000_000)}).parse(v)).handler(async({context,data})=>{
  const {data:r,error}=await context.supabase.rpc('arcade_action',{_action:data.action,_bet:data.bet});if(error) throw new Error(error.message);return r;
 });
 export const openArcadeTicket = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>ticketSchema.parse(v)).handler(async({context,data})=>{

@@ -85,7 +85,7 @@ export function useConversations(uid?: string) {
       return Promise.all(
         convs.map(async (c, i) => {
           const [{ data: last }, { count }] = await Promise.all([
-            supabase.from("direct_messages").select("body,gif_url,sender_id").eq("conversation_id", c.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+            supabase.from("direct_messages").select("body,gif_url,sender_id,image_paths,coin_amount").eq("conversation_id", c.id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
             supabase
               .from("direct_messages")
               .select("id", { count: "exact", head: true })
@@ -93,7 +93,7 @@ export function useConversations(uid?: string) {
               .neq("sender_id", uid!)
               .gt("created_at", readMap[c.id] ?? "1970-01-01"),
           ]);
-          const preview = last ? `${last.sender_id === uid ? "You: " : ""}${last.body || (last.gif_url ? "GIF" : "")}` : "No messages yet";
+          const preview = last ? `${last.sender_id === uid ? "You: " : ""}${last.body || (last.coin_amount ? "Coin gift" : last.image_paths.length ? "Images" : last.gif_url ? "GIF" : "")}` : "No messages yet";
           return { id: c.id, other: profMap[others[i] ?? ""] ?? null, last_message_at: c.last_message_at, preview, unread: count ?? 0 };
         }),
       );
