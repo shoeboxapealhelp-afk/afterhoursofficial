@@ -68,7 +68,7 @@ export function GroupRolesEditor({ g }: { g: Group }) {
   const roles = useQuery({ queryKey: ["group-custom-roles", g.id], enabled: g.boost_count >= 8, queryFn: async () => { const { data, error } = await supabase.from("group_custom_roles").select("id,name,color").eq("group_id", g.id); if (error) throw error; return data ?? []; } });
   const create = async () => {
     setBusy(true);
-    const { error } = await supabase.rpc("save_group_custom_role", { _gid: g.id, _role: undefined, _name: name, _color: color });
+    const { error } = await supabase.rpc("save_group_custom_role", { _gid: g.id, _role: null!, _name: name, _color: color });
     setBusy(false);
     if (error) return toast.error(errMsg(error));
     setName(""); toast.success("Custom role created"); await qc.invalidateQueries({ queryKey: ["group-custom-roles", g.id] });

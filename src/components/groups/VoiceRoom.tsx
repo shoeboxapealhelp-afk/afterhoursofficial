@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BellRing, Headphones, Loader2, Mic, MicOff, PhoneOff } from "lucide-react";
+import { BellRing, Headphones, Loader2, Mic, MicOff, Music2, PhoneOff } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -58,21 +58,31 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
       return data ?? [];
     },
   });
+  const soundboard = useQuery({
+    queryKey: ["group-soundboard", groupId],
+    enabled: joined && boostCount >= 10,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("group_soundboard_clips").select("id,name,path").eq("group_id", groupId).order("name");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const everyone = [...new Set([...(participants.data ?? []).map((p) => p.user_id), ...(joined ? [uid] : []), ...peers])];
   const { data: profiles } = useProfiles(everyone);
   const latestCall = calls.data?.[0];
   const ringAgainIn = latestCall ? Math.max(0, 30 - Math.floor((now - new Date(latestCall.created_at).getTime()) / 1000)) : 0;
 
-  const playSound = () => {
-    if (!media.data?.sound) return;
+  const playSound = (kind: "entry" | "exit" = "entry") => {
+    const url = kind === "exit" ? media.data?.exit ?? media.data?.sound : media.data?.entry ?? media.data?.sound;
+    if (!url) return;
     callSound.current?.pause();
-    const audio = new Audio(media.data.sound);
+    const audio = new Audio(url);
     audio.volume = 0.35;
     callSound.current = audio;
     void audio.play().catch(() => {});
   };
   const send = (s: Signal) => channel.current?.send({ type: "broadcast", event: "signal", payload: s });
-  const closePeer = (id: string) => {
+  const closePeer = (id: string, playExit = false) => {
     pcs.current.get(id)?.close();
     pcs.current.delete(id);
     pendingIce.current.delete(id);
@@ -80,6 +90,7 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
     if (audio) audio.srcObject = null;
     audios.current.delete(id);
     setRemoteStreams((current) => { const next = new Map(current); next.delete(id); return next; });
+    if (playExit) playSound("exit");
   };
   const getPc = (peer: string) => {
     let pc = pcs.current.get(peer);
@@ -132,7 +143,7 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
       const ids = Object.keys(ch.presenceState()).filter((key) => key !== uid);
       if (ids.some((id) => !pcs.current.has(id)) || [...pcs.current.keys()].some((id) => !ids.includes(id))) playSound();
       setPeers(ids);
-      for (const id of [...pcs.current.keys()]) if (!ids.includes(id)) closePeer(id);
+      for (const id of [...pcs.current.keys()]) if (!ids.includes(id)) closePeer(id, true);
       for (const id of ids) {
         if (pcs.current.has(id) || !shouldInitiate(uid, id)) continue;
         const pc = getPc(id);
@@ -154,6 +165,16 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
           }
         } else if (signal.candidate && queueIceCandidate(pendingIce.current, signal.from, signal.candidate, !!pc.remoteDescription)) await pc.addIceCandidate(signal.candidate);
       } catch { /* stale signal */ }
+    });
+    ch.on("broadcast", { event: "soundboard" }, ({ payload }) => {
+      const signal = payload as { path?: string };
+      if (!signal.path) return;
+      void supabase.storage.from("group-soundboard").createSignedUrl(signal.path, 300).then(({ data, error }) => {
+        if (error || !data?.signedUrl) return;
+        const audio = new Audio(data.signedUrl);
+        audio.volume = 0.6;
+        void audio.play().catch(() => setAudioBlocked(true));
+      });
     });
     ch.on("broadcast", { event: "speaking" }, ({ payload }) => {
       const p = payload as { id: string; on: boolean };
@@ -210,6 +231,17 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
     playSound();
   };
 
+  const playClip = async (clip: { id: string; path: string }) => {
+    const { error: permission } = await supabase.rpc("play_soundboard_clip", { _clip: clip.id });
+    if (permission) { toast.error(permission.message); return; }
+    const { data, error } = await supabase.storage.from("group-soundboard").createSignedUrl(clip.path, 300);
+    if (error || !data?.signedUrl) { toast.error("Couldn't load that soundboard clip"); return; }
+    const audio = new Audio(data.signedUrl);
+    audio.volume = 0.6;
+    await audio.play().catch(() => setAudioBlocked(true));
+    channel.current?.send({ type: "broadcast", event: "soundboard", payload: { path: clip.path } });
+  };
+
   const enableAudio = async () => {
     try {
       await Promise.all([...audios.current.values()].map((audio) => audio.play()));
@@ -240,6 +272,7 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
           </div>
         ) : <Button size="sm" variant="gold" onClick={join} disabled={joining}>{joining ? <Loader2 className="animate-spin" /> : <Mic />}{joining ? "Joining…" : "Join voice"}</Button>}
       </div>
+      {joined && boostCount >= 10 && <div className="mt-3 flex flex-wrap gap-2" aria-label="Voice soundboard">{soundboard.data?.map((clip) => <Button key={clip.id} size="sm" variant="outline" onClick={() => void playClip(clip)}><Music2 className="size-4" />{clip.name}</Button>)}{!soundboard.isPending && !soundboard.data?.length && <p className="text-xs text-muted-foreground">The owner can add soundboard clips in group perks.</p>}</div>}
       {audioBlocked && <Button size="sm" variant="gold" className="mt-3" onClick={enableAudio}><Headphones />Enable call audio</Button>}
       {!!everyone.length && (
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Members currently in voice">

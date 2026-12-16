@@ -32,6 +32,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as AuthenticatedTicketsRouteImport } from './routes/_authenticated/tickets'
+import { Route as GSlugRouteImport } from './routes/g.$slug'
 import { Route as InviteSlugRouteImport } from './routes/invite.$slug'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as AuthenticatedGroupsIndexRouteImport } from './routes/_authenticated/groups.index'
@@ -155,6 +156,11 @@ const AuthenticatedTicketsRoute = AuthenticatedTicketsRouteImport.update({
   path: '/tickets',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const GSlugRoute = GSlugRouteImport.update({
+  id: '/g/$slug',
+  path: '/g/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteSlugRoute = InviteSlugRouteImport.update({
   id: '/invite/$slug',
   path: '/invite/$slug',
@@ -216,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/tickets': typeof AuthenticatedTicketsRoute
+  '/g/$slug': typeof GSlugRoute
   '/invite/$slug': typeof InviteSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/groups/$id': typeof AuthenticatedGroupsIdRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/tickets': typeof AuthenticatedTicketsRoute
+  '/g/$slug': typeof GSlugRoute
   '/invite/$slug': typeof InviteSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/groups/$id': typeof AuthenticatedGroupsIdRoute
@@ -279,6 +287,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/_authenticated/tickets': typeof AuthenticatedTicketsRoute
+  '/g/$slug': typeof GSlugRoute
   '/invite/$slug': typeof InviteSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/_authenticated/groups/$id': typeof AuthenticatedGroupsIdRoute
@@ -312,6 +321,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/setup'
     | '/tickets'
+    | '/g/$slug'
     | '/invite/$slug'
     | '/u/$username'
     | '/groups/$id'
@@ -342,6 +352,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/setup'
     | '/tickets'
+    | '/g/$slug'
     | '/invite/$slug'
     | '/u/$username'
     | '/groups/$id'
@@ -374,6 +385,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/setup'
     | '/_authenticated/tickets'
+    | '/g/$slug'
     | '/invite/$slug'
     | '/u/$username'
     | '/_authenticated/groups/$id'
@@ -393,6 +405,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  GSlugRoute: typeof GSlugRoute
   InviteSlugRoute: typeof InviteSlugRoute
   UUsernameRoute: typeof UUsernameRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -561,6 +574,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTicketsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/g/$slug': {
+      id: '/g/$slug'
+      path: '/g/$slug'
+      fullPath: '/g/$slug'
+      preLoaderRoute: typeof GSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invite/$slug': {
       id: '/invite/$slug'
       path: '/invite/$slug'
@@ -679,6 +699,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  GSlugRoute: GSlugRoute,
   InviteSlugRoute: InviteSlugRoute,
   UUsernameRoute: UUsernameRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

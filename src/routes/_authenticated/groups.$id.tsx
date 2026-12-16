@@ -20,6 +20,7 @@ import { useAuth, useIsPremium } from "@/lib/auth";
 import { GroupSettingsDialog } from "@/components/groups/GroupSettingsDialog";
 import { VoiceRoom } from "@/components/groups/VoiceRoom";
 import { GroupIcon, useGroupAssets } from "@/hooks/use-group-assets";
+import { roleColorClass, useGroupCustomRoles } from "@/hooks/use-group-custom-roles";
 import { errMsg, GROUP_COLS, PROFILE_COLS, type Group, type PublicProfile } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated/groups/$id")({
@@ -264,6 +265,7 @@ function BoostSection({ g, myRole, uid, onChanged }: { g: Group; myRole: string 
 
 function GroupDetails({ hasPassword, g, members, myRole, uid, onChanged, onLeave }: { hasPassword: boolean; g: Group; members: Member[]; myRole: string | null; uid: string; onChanged: () => void; onLeave: () => void }) {
   const canManage = myRole === "owner" || myRole === "moderator";
+  const customRoles = useGroupCustomRoles(g.id, g.boost_count >= 8);
   const [action, setAction] = useState<{ m: Member; act: "kick" | "ban" | "promote" | "demote" } | null>(null);
   const [reason, setReason] = useState("");
   const bans = useQuery({
@@ -315,7 +317,9 @@ function GroupDetails({ hasPassword, g, members, myRole, uid, onChanged, onLeave
                     <span className="min-w-0"><span className="block truncate text-sm">{m.profile.display_name}</span><span className="block truncate text-xs text-muted-foreground">@{m.profile.username}</span></span>
                   </Link>
                 ) : <span className="flex-1 text-sm text-muted-foreground">Unknown user</span>}
+                {customRoles.data?.byUser[m.user_id] && <span className={`custom-role-badge rounded-full border px-1.5 py-0.5 text-[9px] ${roleColorClass(customRoles.data.byUser[m.user_id]!.color)}`}>{customRoles.data.byUser[m.user_id]!.name}</span>}
                 {m.role !== "member" && <span className="rounded bg-gold-soft px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-gold">{m.role}</span>}
+                {myRole === "owner" && g.boost_count >= 8 && <Select value={customRoles.data?.byUser[m.user_id]?.id ?? "none"} onValueChange={async (value) => { const { error } = await supabase.rpc("assign_group_custom_role", { _gid: g.id, _member: m.user_id, _role: value === "none" ? null! : value }); if (error) toast.error(error.message); else { toast.success("Custom role updated"); await customRoles.refetch(); } }}><SelectTrigger className="h-8 w-28 text-xs" aria-label={`Custom role for ${m.profile?.display_name ?? "member"}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No custom role</SelectItem>{customRoles.data?.roles.map((role) => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}</SelectContent></Select>}
                 {canAct && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label={`Manage ${m.profile?.username ?? "member"}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
