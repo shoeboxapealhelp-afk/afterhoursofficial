@@ -1805,6 +1805,16 @@ export type Database = {
         }
         Returns: string
       }
+      set_group_appearance: {
+        Args: {
+          _accent: string
+          _badge: string
+          _banner: string
+          _gid: string
+          _icon: string
+        }
+        Returns: undefined
+      }
       set_group_perks: {
         Args: {
           _background: string
@@ -1812,6 +1822,10 @@ export type Database = {
           _slug: string
           _sound: string
         }
+        Returns: undefined
+      }
+      set_group_sound_paths: {
+        Args: { _entry: string; _exit: string; _gid: string }
         Returns: undefined
       }
       shares_space: { Args: { _a: string; _b: string }; Returns: boolean }
