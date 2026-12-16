@@ -19,6 +19,7 @@ import { AnnouncementsTool } from "./tools/AnnouncementsTool";
 import { AuditTool } from "./tools/AuditTool";
 import { SecretsTool } from "./tools/SecretsTool";
 import { NourTool } from "./tools/NourTool";
+import { ModeratorApplicationsTool } from "./tools/ModeratorApplicationsTool";
 
 // Add a new tool by appending to this list.
 const TOOLS = [
@@ -36,6 +37,7 @@ const TOOLS = [
   { id: "nour", label: "NourGroup", C: NourTool },
   { id: "audit", label: "Audit", C: AuditTool },
   { id: "secrets", label: "Secrets", C: SecretsTool },
+  { id: "applications", label: "Mod Applications", C: ModeratorApplicationsTool },
 ];
 
 export function DevOverlay() {
