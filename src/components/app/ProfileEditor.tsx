@@ -83,7 +83,7 @@ export function ProfileEditor({ profile, submitLabel, onSaved, extra, completeOn
     setSaving(true);
     try {
       if (completeOnboarding) {
-        await setupMutation.mutateAsync({ username, displayName: name, bio: bio.trim(), accentColor: accent, avatarPath });
+        await setupMutation.mutateAsync({ data: { username, displayName: name, bio: bio.trim(), accentColor: accent, avatarPath } });
         try { localStorage.removeItem(SIGNUP_PROFILE_KEY); } catch { /* storage unavailable */ }
       } else {
         const { error: saveError } = await supabase
