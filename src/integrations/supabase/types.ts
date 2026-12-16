@@ -402,9 +402,11 @@ export type Database = {
           coin_claimed_by: string | null
           conversation_id: string
           created_at: string
+          forwarded_from_author: string | null
           gif_url: string | null
           id: string
           image_paths: string[]
+          reply_to_message_id: string | null
           sender_id: string
         }
         ComputedFields: never
@@ -415,9 +417,11 @@ export type Database = {
           coin_claimed_by?: string | null
           conversation_id: string
           created_at?: string
+          forwarded_from_author?: string | null
           gif_url?: string | null
           id?: string
           image_paths?: string[]
+          reply_to_message_id?: string | null
           sender_id?: string
         }
         Update: {
@@ -427,9 +431,11 @@ export type Database = {
           coin_claimed_by?: string | null
           conversation_id?: string
           created_at?: string
+          forwarded_from_author?: string | null
           gif_url?: string | null
           id?: string
           image_paths?: string[]
+          reply_to_message_id?: string | null
           sender_id?: string
         }
         Relationships: [
@@ -445,6 +451,13 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "direct_messages"
             referencedColumns: ["id"]
           },
           {
@@ -673,10 +686,12 @@ export type Database = {
           coin_claimed_at: string | null
           coin_claimed_by: string | null
           created_at: string
+          forwarded_from_author: string | null
           gif_url: string | null
           group_id: string
           id: string
           image_paths: string[]
+          reply_to_message_id: string | null
           sender_id: string
         }
         ComputedFields: never
@@ -686,10 +701,12 @@ export type Database = {
           coin_claimed_at?: string | null
           coin_claimed_by?: string | null
           created_at?: string
+          forwarded_from_author?: string | null
           gif_url?: string | null
           group_id: string
           id?: string
           image_paths?: string[]
+          reply_to_message_id?: string | null
           sender_id?: string
         }
         Update: {
@@ -698,10 +715,12 @@ export type Database = {
           coin_claimed_at?: string | null
           coin_claimed_by?: string | null
           created_at?: string
+          forwarded_from_author?: string | null
           gif_url?: string | null
           group_id?: string
           id?: string
           image_paths?: string[]
+          reply_to_message_id?: string | null
           sender_id?: string
         }
         Relationships: [
@@ -717,6 +736,13 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "group_messages"
             referencedColumns: ["id"]
           },
           {
@@ -1393,6 +1419,15 @@ export type Database = {
         Returns: undefined
       }
       deny_partner_request: { Args: { _request: string }; Returns: undefined }
+      forward_chat_message: {
+        Args: {
+          _destination: string
+          _source_kind: string
+          _source_message_id: string
+          _target_kind: string
+        }
+        Returns: string
+      }
       get_group_invite: {
         Args: { _slug: string }
         Returns: {
@@ -1462,6 +1497,17 @@ export type Database = {
       ring_group: { Args: { _gid: string }; Returns: string }
       send_chat_coins: {
         Args: { _amount: number; _destination: string; _kind: string }
+        Returns: string
+      }
+      send_chat_content: {
+        Args: {
+          _body: string
+          _destination: string
+          _gif_url: string
+          _kind: string
+          _paths: string[]
+          _reply_to?: string
+        }
         Returns: string
       }
       send_chat_images: {
