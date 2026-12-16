@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/UserAvatar";
 import { useProfiles } from "@/lib/data";
-import { shouldInitiate, STUN_SERVERS } from "@/lib/voice";
+import { configureVoiceBitrate, drainIceCandidates, queueIceCandidate, shouldInitiate, STUN_SERVERS } from "@/lib/voice";
 import { useGroupMedia } from "@/hooks/use-group-media";
 import { useAuth } from "@/lib/auth";
 
@@ -30,9 +30,12 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
   const [muted, setMuted] = useState(false);
   const [peers, setPeers] = useState<string[]>([]);
   const [speaking, setSpeaking] = useState<Record<string, boolean>>({});
+  const [remoteStreams, setRemoteStreams] = useState<Map<string, MediaStream>>(new Map());
+  const [audioBlocked, setAudioBlocked] = useState(false);
   const [now, setNow] = useState(Date.now());
   const stream = useRef<MediaStream | null>(null);
   const pcs = useRef(new Map<string, RTCPeerConnection>());
+  const pendingIce = useRef(new Map<string, RTCIceCandidateInit[]>());
   const audios = useRef(new Map<string, HTMLAudioElement>());
   const channel = useRef<RealtimeChannel | null>(null);
   const callSound = useRef<HTMLAudioElement | null>(null);
@@ -72,9 +75,11 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
   const closePeer = (id: string) => {
     pcs.current.get(id)?.close();
     pcs.current.delete(id);
+    pendingIce.current.delete(id);
     const audio = audios.current.get(id);
-    if (audio) { audio.srcObject = null; audio.remove(); }
+    if (audio) audio.srcObject = null;
     audios.current.delete(id);
+    setRemoteStreams((current) => { const next = new Map(current); next.delete(id); return next; });
   };
   const getPc = (peer: string) => {
     let pc = pcs.current.get(peer);
@@ -83,12 +88,11 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
     const connection = pc;
     const localStream = stream.current;
     if (localStream) localStream.getTracks().forEach((track) => connection.addTrack(track, localStream));
+    void configureVoiceBitrate(connection, boostCount >= 3).catch(() => {});
     pc.onicecandidate = (event) => event.candidate && send({ from: uid, to: peer, candidate: event.candidate.toJSON() });
     pc.ontrack = (event) => {
-      let audio = audios.current.get(peer);
-      if (!audio) { audio = new Audio(); audio.autoplay = true; audios.current.set(peer, audio); }
-      audio.srcObject = event.streams[0] ?? null;
-      audio.play().catch(() => {});
+      const remote = event.streams[0] ?? new MediaStream([event.track]);
+      setRemoteStreams((current) => new Map(current).set(peer, remote));
     };
     pc.onconnectionstatechange = () => {
       if (connection.connectionState === "failed") toast.error("Couldn't connect audio to one participant. Their network may block direct calls.");
@@ -106,7 +110,7 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
     stream.current = null;
     if (channel.current) { await supabase.removeChannel(channel.current); channel.current = null; }
     announceVoice(null);
-    setPeers([]); setJoined(false); setMuted(false); setSpeaking({}); setJoining(false);
+    setPeers([]); setJoined(false); setMuted(false); setSpeaking({}); setJoining(false); setRemoteStreams(new Map()); setAudioBlocked(false); pendingIce.current.clear();
   };
 
   const join = async () => {
@@ -137,17 +141,18 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
     });
     ch.on("broadcast", { event: "signal" }, async ({ payload }) => {
       const signal = payload as Signal;
-      if (signal.to !== uid || !Object.keys(ch.presenceState()).includes(signal.from)) return;
+      if (signal.to !== uid) return;
       const pc = getPc(signal.from);
       try {
         if (signal.sdp) {
           await pc.setRemoteDescription(signal.sdp);
+          for (const candidate of drainIceCandidates(pendingIce.current, signal.from)) await pc.addIceCandidate(candidate);
           if (signal.sdp.type === "offer") {
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
             send({ from: uid, to: signal.from, sdp: answer });
           }
-        } else if (signal.candidate) await pc.addIceCandidate(signal.candidate);
+        } else if (signal.candidate && queueIceCandidate(pendingIce.current, signal.from, signal.candidate, !!pc.remoteDescription)) await pc.addIceCandidate(signal.candidate);
       } catch { /* stale signal */ }
     });
     ch.on("broadcast", { event: "speaking" }, ({ payload }) => {
@@ -205,8 +210,23 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
     playSound();
   };
 
+  const enableAudio = async () => {
+    try {
+      await Promise.all([...audios.current.values()].map((audio) => audio.play()));
+      setAudioBlocked(false);
+    } catch { toast.error("Your browser still blocked call audio. Check its sound permissions."); }
+  };
+
   return (
     <section className="border-b bg-surface-1/90 px-4 py-3 sm:px-6" aria-label="Group voice call">
+      {Array.from(remoteStreams.entries()).map(([peerId, remote]) => (
+        <audio key={peerId} autoPlay playsInline className="hidden" ref={(element) => {
+          if (!element) { audios.current.delete(peerId); return; }
+          audios.current.set(peerId, element);
+          if (element.srcObject !== remote) element.srcObject = remote;
+          element.play().catch((error) => { console.warn("Autoplay blocked for peer", peerId, error); setAudioBlocked(true); });
+        }} />
+      ))}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary"><Headphones className="size-5" aria-hidden /></span>
@@ -220,6 +240,7 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
           </div>
         ) : <Button size="sm" variant="gold" onClick={join} disabled={joining}>{joining ? <Loader2 className="animate-spin" /> : <Mic />}{joining ? "Joining…" : "Join voice"}</Button>}
       </div>
+      {audioBlocked && <Button size="sm" variant="gold" className="mt-3" onClick={enableAudio}><Headphones />Enable call audio</Button>}
       {!!everyone.length && (
         <ul className="mt-3 flex flex-wrap gap-2" aria-label="Members currently in voice">
           {everyone.map((id) => {
