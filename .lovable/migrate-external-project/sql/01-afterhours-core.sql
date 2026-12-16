@@ -143,7 +143,6 @@ GRANT SELECT, INSERT ON public.direct_messages TO authenticated;
 GRANT ALL ON public.direct_messages TO service_role;
 ALTER TABLE public.direct_messages ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "participants read direct messages" ON public.direct_messages FOR SELECT TO authenticated USING (public.is_participant(conversation_id, (select auth.uid())));
-CREATE POLICY "participants send direct messages" ON public.direct_messages FOR INSERT TO authenticated WITH CHECK (sender_id = (select auth.uid()) AND public.is_participant(conversation_id, (select auth.uid())) AND NOT public.is_restricted((select auth.uid())));
 
 CREATE TABLE public.groups (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
