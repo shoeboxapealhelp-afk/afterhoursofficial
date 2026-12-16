@@ -21,9 +21,8 @@ export const openArcadeTicket = createServerFn({method:'POST'}).middleware([requ
  const {data:id,error}=await context.supabase.rpc('arcade_open_ticket',{_kind:data.kind,_amount:data.amount,_ign:data.ign,_subject:data.subject});if(error) throw new Error(error.message);return id;
 });
 export const listArcadeTickets = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).handler(async({context})=>{
- const {data,error}=await context.supabase.from('arcade_tickets').select('*').order('created_at',{ascending:false}).limit(200);if(error) throw new Error(error.message);
  const [{data:mod,error:me},{data:admin,error:ae}]=await Promise.all([context.supabase.rpc('has_role',{_user_id:context.userId,_role:'moderator'}),context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'})]);if(me||ae)throw new Error('Could not check staff access');
- return {tickets:data??[],isStaff:!!mod||!!admin};
+ const {getTicketList}=await import('./tickets.server');return getTicketList(context.supabase,!!mod||!!admin);
 });
 export const arcadeTicketDetail = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>detailSchema.parse(v)).handler(async({context,data})=>{
  const {getTicketDetail}=await import('./tickets.server');return getTicketDetail(context.supabase,data.id);
@@ -31,12 +30,18 @@ export const arcadeTicketDetail = createServerFn({method:'GET'}).middleware([req
 export const postArcadeMessage = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>replySchema.parse(v)).handler(async({context,data})=>{
  const {error}=await context.supabase.rpc('arcade_post_message',{_ticket:data.id,_body:data.body,_paths:data.paths});if(error)throw new Error(error.message);return true;
 });
+export const claimArcadeTicket = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>detailSchema.parse(v)).handler(async({context,data})=>{
+ const {error}=await context.supabase.rpc('claim_arcade_ticket',{_ticket:data.id});if(error)throw new Error(error.message);return true;
+});
+export const devClaimArcadeTicket = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>detailSchema.merge(tokenSchema).parse(v)).handler(async({context,data})=>{
+ await verifyDevToken(data.token,context.userId);const {error}=await context.supabase.rpc('claim_arcade_ticket',{_ticket:data.id});if(error)throw new Error(error.message);return true;
+});
 export const resolveArcadeTicket = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>resolveSchema.parse(v)).handler(async({context,data})=>{
  const [{data:mod,error:me},{data:admin,error:ae}]=await Promise.all([context.supabase.rpc('has_role',{_user_id:context.userId,_role:'moderator'}),context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'})]);if(me||ae||(!mod&&!admin))throw new Error('Staff access required');
  const {error}=await context.supabase.rpc('arcade_resolve_ticket',{_ticket:data.id,_complete:data.complete,_actor:context.userId,_note:data.note});if(error)throw new Error(error.message);return true;
 });
 export const devArcadeTickets = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>tokenSchema.parse(v)).handler(async({context,data})=>{
- await verifyDevToken(data.token,context.userId);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {data:rows,error}=await db.from('arcade_tickets').select('*').order('created_at',{ascending:false}).limit(200);if(error)throw new Error(error.message);return {tickets:rows??[],isStaff:true};
+ await verifyDevToken(data.token,context.userId);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {getTicketList}=await import('./tickets.server');return getTicketList(db,true);
 });
 export const devArcadeDetail = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>detailSchema.merge(tokenSchema).parse(v)).handler(async({context,data})=>{
  await verifyDevToken(data.token,context.userId);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {getTicketDetail}=await import('./tickets.server');return getTicketDetail(db,data.id);
