@@ -9,6 +9,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { banMessage, type BanInfo } from "@/lib/ban";
 
 export type Profile = Tables<"profiles">;
+export const SIGNUP_PROFILE_KEY = "ah-signup-profile";
 
 const Ctx = createContext<{ session: Session | null; ready: boolean }>({ session: null, ready: false });
 

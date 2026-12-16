@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PublicPage } from "@/components/site/PublicLayout";
 import { DevLoginDialog } from "@/components/dev/DevLoginDialog";
-import { safeRedirect, useAuth } from "@/lib/auth";
+import { safeRedirect, SIGNUP_PROFILE_KEY, useAuth } from "@/lib/auth";
 import { errMsg } from "@/lib/data";
 import { PATCH_VERSION } from "@/lib/version";
 import { lovable } from "@/integrations/lovable-client";

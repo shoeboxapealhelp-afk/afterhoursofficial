@@ -13,7 +13,7 @@ import { useIsPremium, type Profile } from "@/lib/auth";
 import { errMsg } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { completeProfileSetup } from "@/lib/profiles.functions";
-import { SIGNUP_PROFILE_KEY } from "@/routes/auth";
+import { SIGNUP_PROFILE_KEY } from "@/lib/auth";
 
 export const ACCENTS = [
   { id: "gold", label: "Gold", premium: false, swatch: "oklch(0.78 0.11 80)" },
@@ -122,8 +122,15 @@ export function ProfileEditor({ profile, submitLabel, onSaved, extra, completeOn
         <Input id="pe-name" value={displayName} maxLength={40} onChange={(e) => setDisplayName(e.target.value)} />
       </div>
       <div className="space-y-1.5">
-        <Label>Username</Label>
-        <p className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">@{profile.username} <span className="text-xs">(can't be changed)</span></p>
+        <Label htmlFor="pe-username">Username</Label>
+        {completeOnboarding ? (
+          <div className="relative">
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">@</span>
+            <Input id="pe-username" className="pl-7" autoComplete="username" value={username} maxLength={24} onChange={(event) => setUsername(event.target.value.trim())} />
+          </div>
+        ) : (
+          <p className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">@{profile.username} <span className="text-xs">(request a change in Settings)</span></p>
+        )}
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="pe-bio">Bio</Label>
