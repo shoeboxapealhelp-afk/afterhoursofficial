@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+import { useNavigate, useRouter, useServerFn } from "@tanstack/react-start";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { devLogin } from "@/lib/dev/dev.functions";
 import { useDevSession } from "@/lib/dev/DevSession";
 import { PATCH_VERSION } from "@/lib/version";
 import { errMsg } from "@/lib/data";
+import { useAuth } from "@/lib/auth";
+import { lovable } from "@/integrations/lovable-client";
 
 export function DevLoginDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { start, active } = useDevSession();
