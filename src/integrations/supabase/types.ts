@@ -397,30 +397,49 @@ export type Database = {
       direct_messages: {
         Row: {
           body: string
+          coin_amount: number | null
+          coin_claimed_at: string | null
+          coin_claimed_by: string | null
           conversation_id: string
           created_at: string
           gif_url: string | null
           id: string
+          image_paths: string[]
           sender_id: string
         }
         ComputedFields: never
         Insert: {
           body?: string
+          coin_amount?: number | null
+          coin_claimed_at?: string | null
+          coin_claimed_by?: string | null
           conversation_id: string
           created_at?: string
           gif_url?: string | null
           id?: string
+          image_paths?: string[]
           sender_id?: string
         }
         Update: {
           body?: string
+          coin_amount?: number | null
+          coin_claimed_at?: string | null
+          coin_claimed_by?: string | null
           conversation_id?: string
           created_at?: string
           gif_url?: string | null
           id?: string
+          image_paths?: string[]
           sender_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "direct_messages_coin_claimed_by_fkey"
+            columns: ["coin_claimed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "direct_messages_conversation_id_fkey"
             columns: ["conversation_id"]
@@ -650,30 +669,49 @@ export type Database = {
       group_messages: {
         Row: {
           body: string
+          coin_amount: number | null
+          coin_claimed_at: string | null
+          coin_claimed_by: string | null
           created_at: string
           gif_url: string | null
           group_id: string
           id: string
+          image_paths: string[]
           sender_id: string
         }
         ComputedFields: never
         Insert: {
           body?: string
+          coin_amount?: number | null
+          coin_claimed_at?: string | null
+          coin_claimed_by?: string | null
           created_at?: string
           gif_url?: string | null
           group_id: string
           id?: string
+          image_paths?: string[]
           sender_id?: string
         }
         Update: {
           body?: string
+          coin_amount?: number | null
+          coin_claimed_at?: string | null
+          coin_claimed_by?: string | null
           created_at?: string
           gif_url?: string | null
           group_id?: string
           id?: string
+          image_paths?: string[]
           sender_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "group_messages_coin_claimed_by_fkey"
+            columns: ["coin_claimed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "group_messages_group_id_fkey"
             columns: ["group_id"]
@@ -1293,6 +1331,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_chat_coins: {
+        Args: { _kind: string; _message_id: string }
+        Returns: Json
+      }
       arcade_action: { Args: { _action: string; _bet?: number }; Returns: Json }
       arcade_debt_board: {
         Args: Record<PropertyKey, never>
@@ -1418,6 +1460,19 @@ export type Database = {
       }
       request_group_partner: { Args: { _gid: string }; Returns: string }
       ring_group: { Args: { _gid: string }; Returns: string }
+      send_chat_coins: {
+        Args: { _amount: number; _destination: string; _kind: string }
+        Returns: string
+      }
+      send_chat_images: {
+        Args: {
+          _body: string
+          _destination: string
+          _kind: string
+          _paths: string[]
+        }
+        Returns: string
+      }
       set_group_perks: {
         Args: {
           _background: string
