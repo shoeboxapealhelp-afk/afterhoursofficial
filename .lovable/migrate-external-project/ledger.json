@@ -73,8 +73,8 @@
       "capability": "gif_provider",
       "source": "GIPHY search and trending through a server function",
       "outcome": "preserve",
-      "status": "pending_secret",
-      "next_action": "Request the existing GIPHY API key securely, then verify GIF search."
+      "status": "verified",
+      "next_action": "None. Live GIPHY search and GIF sending passed and the test room was removed."
     },
     {
       "capability": "developer_tools",
@@ -101,8 +101,8 @@
       "capability": "secrets",
       "source": "GIPHY_API_KEY and developer session configuration; no source values inspected",
       "outcome": "preserve",
-      "status": "pending_secret",
-      "next_action": "DEV_SESSION_SECRET is generated and verified. GIPHY_API_KEY still awaits the existing user-owned value; old shared DEV credentials are retired."
+      "status": "verified",
+      "next_action": "None. DEV_SESSION_SECRET is generated and GIPHY_API_KEY is securely configured; old shared DEV credentials are retired."
     },
     {
       "capability": "cutover",
@@ -116,7 +116,7 @@
       "source": "Source tests and application routes",
       "outcome": "verify",
       "status": "verified",
-      "next_action": "None. Build is OK, all 35 tests pass, and desktop/phone CRUD, route, authorization, AI, voice and avatar checks passed without browser errors."
+      "next_action": "None. Build is OK, all 35 tests pass, and desktop/phone CRUD, route, authorization, AI, voice, avatar and GIF checks passed without browser errors."
     }
   ]
 }
