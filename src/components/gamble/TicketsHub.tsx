@@ -117,7 +117,7 @@ export function TicketsHub({ token, id, onSelect, onOpener }: { token?: string |
     <header className="rounded-xl border bg-card p-4">
       <p className="text-xs uppercase tracking-widest text-gold">{KIND_LABEL[ticket.kind as TicketKind]} · {ticket.status}</p>
       <h2 className="mt-1 text-xl font-semibold">{ticket.subject}</h2>
-      <p className="text-sm">{formatChips(ticket.amount)} fictional coins{ticket.minecraft_username ? ` · Website username: ${ticket.minecraft_username}` : ""}</p>
+      {ticket.kind === "chips" && <p className="text-sm">{formatChips(ticket.amount)} AfterHours gamble coins{ticket.minecraft_username ? ` · Website username: ${ticket.minecraft_username}` : ""}</p>}
       <div className="mt-3 grid gap-2 sm:grid-cols-2"><ProfileCard label="Opened by" profile={ticket.opener} /><ProfileCard label="Claimed by" profile={ticket.claimer} /></div>
       <p className="mt-2 break-all text-xs text-muted-foreground">Ticket #{ticket.id}</p>
       {isStaff && ticket.status === "open" && !ticket.claimed_by_user_id && <Button className="mt-3" onClick={() => claimMutation.mutate()} disabled={claimMutation.isPending}>{claimMutation.isPending ? <Loader2 className="animate-spin" /> : <UserCheck />}Claim Ticket</Button>}

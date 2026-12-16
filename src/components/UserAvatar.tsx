@@ -29,7 +29,7 @@ export function UserAvatar({
   className?: string;
 }) {
   const { data: url } = useAvatarUrl(path);
-  const initials = (name || "?")
+  const initials = ((name || "?").replace(/^\[[A-Z ]+\]\s*/, "") || "?")
     .split(/\s+/)
     .map((p) => p[0])
     .join("")
