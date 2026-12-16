@@ -14,13 +14,16 @@ import { EmojiPicker } from "./EmojiPicker";
 import { GifPicker } from "./GifPicker";
 import { MessageSearch } from "./MessageSearch";
 import { HelperAvatar } from "./HelperAvatar";
+import { ChatComposerMenu } from "./ChatComposerMenu";
+import { ChatImages } from "./ChatImages";
+import { CoinGift } from "./CoinGift";
 import { useServerFn } from "@tanstack/react-start";
 import { respondToHelper } from "@/lib/helper.functions";
 import ReactMarkdown from "react-markdown";
 import { clockTime, errMsg, GIF_URL_RE, useProfiles } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
-type Msg = { id: string; sender_id: string; body: string; gif_url: string | null; created_at: string };
+type Msg = { id: string; sender_id: string; body: string; gif_url: string | null; created_at: string; image_paths: string[]; coin_amount: number | null; coin_claimed_by: string | null; coin_claimed_at: string | null };
 type Pending = { tempId: string; body: string; gif_url: string | null; status: "sending" | "failed"; error?: string };
 const PAGE = 40;
 
@@ -69,7 +72,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: "d
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      let r = (supabase.from(table) as any).select("id,sender_id,body,gif_url,created_at").eq(col, id).order("created_at", { ascending: false }).limit(PAGE);
+      let r = (supabase.from(table) as any).select("id,sender_id,body,gif_url,created_at,image_paths,coin_amount,coin_claimed_by,coin_claimed_at").eq(col, id).order("created_at", { ascending: false }).limit(PAGE);
       if (pageParam) r = r.lt("created_at", pageParam);
       const { data, error } = await r;
       if (error) throw error;
@@ -78,7 +81,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: "d
     getNextPageParam: (last) => (last.length === PAGE ? last[last.length - 1]?.created_at ?? null : null),
   });
   const messages = (q.data?.pages ?? []).flat().slice().reverse();
-  const { data: profiles } = useProfiles([...new Set(messages.map((m) => m.sender_id))]);
+  const { data: profiles } = useProfiles([...new Set(messages.flatMap((m) => m.coin_claimed_by ? [m.sender_id, m.coin_claimed_by] : [m.sender_id]))]);
   const timeline = [...messages.map(m => ({type:'message' as const,item:m})), ...(events.data ?? []).map(e => ({type:'event' as const,item:e}))].sort((a,b) => a.item.created_at.localeCompare(b.item.created_at));
 
   const markRead = () => {
@@ -104,6 +107,9 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: "d
         });
         markRead();
       })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table, filter: `${col}=eq.${id}` }, () => {
+        void qc.invalidateQueries({ queryKey: key });
+      })
       .subscribe();
     return () => { supabase.removeChannel(ch); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,7 +127,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: "d
     if (gif_url && !GIF_URL_RE.test(gif_url)) return;
     stick.current = true;
     setPending((p) => [...p.filter((x) => x.tempId !== tempId), { tempId, body: text, gif_url, status: "sending" }]);
-    const { data, error } = await supabase.from(table).insert({ [col]: id, body: text, gif_url } as never).select("id,sender_id,body,gif_url,created_at").single();
+    const { data, error } = await supabase.from(table).insert({ [col]: id, body: text, gif_url } as never).select("id,sender_id,body,gif_url,created_at,image_paths,coin_amount,coin_claimed_by,coin_claimed_at").single();
     if (error) {
       setPending((p) => p.map((x) => (x.tempId === tempId ? { ...x, status: "failed", error: errMsg(error) } : x)));
       return;
@@ -200,7 +206,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: "d
                 const prev = previous?.type === 'message' ? previous.item : undefined;
                 const grouped = prev && prev.sender_id === m.sender_id && new Date(m.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000;
                 const p = profiles?.[m.sender_id];
-                return <Bubble key={m.id} mine={m.sender_id === uid} grouped={!!grouped} showName={kind === "group"} name={p?.display_name} username={p?.username} avatar={p?.avatar_path} body={m.body} gif={m.gif_url} time={m.created_at} />;
+                return <Bubble key={m.id} mine={m.sender_id === uid} grouped={!!grouped} showName={kind === "group"} name={p?.display_name} username={p?.username} avatar={p?.avatar_path} body={m.body} gif={m.gif_url} time={m.created_at} images={m.image_paths} coinAmount={m.coin_amount} coinClaimedBy={m.coin_claimed_by} claimerName={m.coin_claimed_by ? profiles?.[m.coin_claimed_by]?.display_name : undefined} kind={kind} chatId={id} messageId={m.id} senderId={m.sender_id} uid={uid} />;
               })}
               {pending.map((p) => (
                 <li key={p.tempId} className="flex flex-col items-end">
@@ -228,6 +234,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: "d
           <p className="py-2 text-center text-sm text-muted-foreground">{disabled}</p>
         ) : (
           <form className="flex items-end gap-1" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+            <ChatComposerMenu kind={kind} id={id} uid={uid} onSent={() => { stick.current = true; void qc.invalidateQueries({ queryKey: key }); void qc.invalidateQueries({ queryKey: [kind === "dm" ? "conversations" : "my-groups"] }); }} />
             <EmojiPicker booster={kind === 'group' && !!booster.data && !!premium.data} onPick={(e) => setDraft((d) => d + e)} />
             <GifPicker onPick={(url) => send("", url)} />
             <Textarea
@@ -250,7 +257,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: "d
   );
 }
 
-function Bubble(p: { mine: boolean; grouped: boolean; showName: boolean; name?: string | undefined; username?: string | undefined; avatar?: string | null | undefined; body: string; gif: string | null; time: string }) {
+function Bubble(p: { mine: boolean; grouped: boolean; showName: boolean; name?: string | undefined; username?: string | undefined; avatar?: string | null | undefined; body: string; gif: string | null; time: string; images: string[]; coinAmount: number | null; coinClaimedBy: string | null; claimerName?: string | undefined; kind: "dm" | "group"; chatId: string; messageId: string; senderId: string; uid: string }) {
   const safeGif = p.gif && GIF_URL_RE.test(p.gif) ? p.gif : null;
   return (
     <li className={cn("flex gap-2", p.mine ? "justify-end" : "justify-start", !p.grouped && "pt-3")}>
@@ -271,8 +278,11 @@ function Bubble(p: { mine: boolean; grouped: boolean; showName: boolean; name?: 
           </span>
         )}
         <div className={cn("rounded-2xl px-3.5 py-2", p.mine ? "bg-bubble-own text-bubble-own-foreground" : "bg-surface-2 text-foreground")} title={clockTime(p.time)}>
-          {p.gif && (safeGif ? <img src={safeGif} alt="GIF" loading="lazy" className="max-h-56 rounded-lg" onError={(e) => { e.currentTarget.replaceWith(Object.assign(document.createElement("span"), { textContent: "GIF unavailable", className: "text-xs text-muted-foreground" })); }} /> : <span className="text-xs text-muted-foreground">GIF unavailable</span>)}
-          {p.body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{p.body.split(/(:boost_(?:rocket|party|heart):)/g).map((part,i) => { const emoji = BOOST_EMOJIS.find(e => e.code === part); return emoji ? <span key={i} className="boost-emoji" title={emoji.label}>{emoji.glyph}</span> : part; })}</p>}
+          {p.coinAmount !== null ? <CoinGift messageId={p.messageId} kind={p.kind} chatId={p.chatId} amount={p.coinAmount} senderId={p.senderId} claimedBy={p.coinClaimedBy} claimerName={p.claimerName} uid={p.uid} mine={p.mine} /> : <>
+            <ChatImages paths={p.images} />
+            {p.gif && (safeGif ? <img src={safeGif} alt="GIF" width={480} height={270} loading="lazy" className="max-h-56 rounded-lg object-contain" onError={(e) => { e.currentTarget.replaceWith(Object.assign(document.createElement("span"), { textContent: "GIF unavailable", className: "text-xs text-muted-foreground" })); }} /> : <span className="text-xs text-muted-foreground">GIF unavailable</span>)}
+            {p.body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{p.body.split(/(:boost_(?:rocket|party|heart):)/g).map((part,i) => { const emoji = BOOST_EMOJIS.find(e => e.code === part); return emoji ? <span key={i} className="boost-emoji" title={emoji.label}>{emoji.glyph}</span> : part; })}</p>}
+          </>}
         </div>
       </div>
     </li>
