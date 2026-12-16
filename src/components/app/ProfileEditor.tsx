@@ -12,6 +12,8 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { useIsPremium, type Profile } from "@/lib/auth";
 import { errMsg } from "@/lib/data";
 import { cn } from "@/lib/utils";
+import { completeProfileSetup } from "@/lib/profiles.functions";
+import { SIGNUP_PROFILE_KEY } from "@/routes/auth";
 
 export const ACCENTS = [
   { id: "gold", label: "Gold", premium: false, swatch: "oklch(0.78 0.11 80)" },

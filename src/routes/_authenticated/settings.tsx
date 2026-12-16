@@ -13,6 +13,7 @@ import { useAuth, useIsPremium, useMyProfile } from "@/lib/auth";
 import { ACCENTS, getAccent, setAccent, useTheme, type Accent } from "@/lib/theme";
 import { errMsg } from "@/lib/data";
 import { cn } from "@/lib/utils";
+import { lovable } from "@/integrations/lovable-client";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({

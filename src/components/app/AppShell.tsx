@@ -13,6 +13,7 @@ import { AnnouncementPopup } from "./AnnouncementPopup";
 import { IncomingCallBanner } from "@/components/groups/IncomingCallBanner";
 import { cn } from "@/lib/utils";
 import { useDevSession } from "@/lib/dev/DevSession";
+import { lovable } from "@/integrations/lovable-client";
 
 const NAV = [
   { to: "/home", label: "Home", icon: Home },

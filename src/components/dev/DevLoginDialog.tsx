@@ -36,14 +36,6 @@ export function DevLoginDialog({ open, onOpenChange }: { open: boolean; onOpenCh
       const r = await devLogin({ data: { username, password } });
       if (!r.ok) return setError(r.error);
       start(r.token);
-      // Best-effort: sign the browser into the developer's own account.
-      if (r.loginTokenHash) {
-        try {
-          await supabase.auth.verifyOtp({ type: "magiclink", token_hash: r.loginTokenHash });
-        } catch {
-          /* auto-login is best-effort; the dev session is already active */
-        }
-      }
       setPassword("");
       setSuccess(true);
       setTimeout(() => close(false), 1100);

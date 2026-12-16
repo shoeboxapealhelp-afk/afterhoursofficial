@@ -24,6 +24,7 @@ function announceVoice(groupId: string | null) {
 /** Free peer-to-peer voice with persistent room presence and 30-second group rings. */
 export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { groupId: string; uid: string; boostCount?: number; autoJoin?: boolean }) {
   const qc = useQueryClient();
+  const { session } = useAuth();
   const [joined, setJoined] = useState(false);
   const [joining, setJoining] = useState(false);
   const [muted, setMuted] = useState(false);
