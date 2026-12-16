@@ -17,6 +17,7 @@ import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as AuthenticatedCashOutRouteImport } from './routes/_authenticated/cash-out'
 import { Route as AuthenticatedDevLogsRouteImport } from './routes/_authenticated/dev-logs'
 import { Route as AuthenticatedGambleRouteImport } from './routes/_authenticated/gamble'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
@@ -74,6 +75,11 @@ const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedCashOutRoute = AuthenticatedCashOutRouteImport.update({
+  id: '/cash-out',
+  path: '/cash-out',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDevLogsRoute = AuthenticatedDevLogsRouteImport.update({
   id: '/dev-logs',
@@ -177,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/cash-out': typeof AuthenticatedCashOutRoute
   '/dev-logs': typeof AuthenticatedDevLogsRoute
   '/gamble': typeof AuthenticatedGambleRoute
   '/home': typeof AuthenticatedHomeRoute
@@ -204,6 +211,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/cash-out': typeof AuthenticatedCashOutRoute
   '/dev-logs': typeof AuthenticatedDevLogsRoute
   '/gamble': typeof AuthenticatedGambleRoute
   '/home': typeof AuthenticatedHomeRoute
@@ -232,6 +240,7 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/_authenticated/cash-out': typeof AuthenticatedCashOutRoute
   '/_authenticated/dev-logs': typeof AuthenticatedDevLogsRoute
   '/_authenticated/gamble': typeof AuthenticatedGambleRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
@@ -261,6 +270,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/terms'
+    | '/cash-out'
     | '/dev-logs'
     | '/gamble'
     | '/home'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/terms'
+    | '/cash-out'
     | '/dev-logs'
     | '/gamble'
     | '/home'
@@ -315,6 +326,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/terms'
+    | '/_authenticated/cash-out'
     | '/_authenticated/dev-logs'
     | '/_authenticated/gamble'
     | '/_authenticated/home'
@@ -406,6 +418,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/cash-out': {
+      id: '/_authenticated/cash-out'
+      path: '/cash-out'
+      fullPath: '/cash-out'
+      preLoaderRoute: typeof AuthenticatedCashOutRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dev-logs': {
       id: '/_authenticated/dev-logs'
@@ -552,6 +571,7 @@ const AuthenticatedMessagesRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCashOutRoute: typeof AuthenticatedCashOutRoute
   AuthenticatedDevLogsRoute: typeof AuthenticatedDevLogsRoute
   AuthenticatedGambleRoute: typeof AuthenticatedGambleRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
@@ -568,6 +588,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCashOutRoute: AuthenticatedCashOutRoute,
   AuthenticatedDevLogsRoute: AuthenticatedDevLogsRoute,
   AuthenticatedGambleRoute: AuthenticatedGambleRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
