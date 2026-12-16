@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
-import { useNavigate, useRouter, useServerFn } from "@tanstack/react-start";
+import { useServerFn } from "@tanstack/react-start";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { devLogin } from "@/lib/dev/dev.functions";
