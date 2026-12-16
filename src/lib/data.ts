@@ -3,10 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
 // groups has column-level grants (password_hash is hidden) — always select these columns.
-export const GROUP_COLS = "id,name,description,category,visibility,owner_id,last_message_at,created_at,boost_count,custom_id,invite_slug,partnered";
+export const GROUP_COLS = "id,name,description,category,visibility,owner_id,last_message_at,created_at,boost_count,custom_id,invite_slug,partnered,badge_tag,accent_color,icon_path,banner_path";
 export type Group = Pick<
   Tables<"groups">,
-  "id" | "name" | "description" | "category" | "visibility" | "owner_id" | "last_message_at" | "created_at" | "boost_count" | "custom_id" | "invite_slug" | "partnered"
+  "id" | "name" | "description" | "category" | "visibility" | "owner_id" | "last_message_at" | "created_at" | "boost_count" | "custom_id" | "invite_slug" | "partnered" | "badge_tag" | "accent_color" | "icon_path" | "banner_path"
 >;
 export type PublicProfile = Pick<
   Tables<"profiles">,
