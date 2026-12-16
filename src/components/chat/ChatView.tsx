@@ -5,7 +5,8 @@ import { useGroupMedia } from "@/hooks/use-group-media";
 import { useIsPremium } from "@/lib/auth";
 import { BOOST_EMOJIS } from "@/lib/boosts";
 import { BoostCelebration } from "@/components/groups/BoostCelebration";
-import { AlertCircle, CornerUpLeft, Forward, Loader2, Reply, RotateCw, Search, SendHorizontal, X } from "lucide-react";
+import { toast } from "sonner";
+import { AlertCircle, CornerUpLeft, Forward, Loader2, Pin, PinOff, Reply, RotateCw, Search, SendHorizontal, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,6 +19,8 @@ import { ChatComposerMenu } from "./ChatComposerMenu";
 import { ChatImages } from "./ChatImages";
 import { CoinGift } from "./CoinGift";
 import { ForwardMessageDialog } from "./ForwardMessageDialog";
+import { GroupPins, useGroupPins } from "@/components/groups/GroupPins";
+import { roleColorClass, useGroupCustomRoles, type GroupCustomRole } from "@/hooks/use-group-custom-roles";
 import { useServerFn } from "@tanstack/react-start";
 import { respondToHelper } from "@/lib/helper.functions";
 import { sendChatMessage } from "@/lib/chat.functions";
@@ -29,7 +32,7 @@ import { cn } from "@/lib/utils";
 type Pending = { tempId: string; body: string; gif_url: string | null; replyTo: ChatMessage | null; status: "sending" | "failed"; error?: string };
 const PAGE = 40;
 
-export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: ChatKind; id: string; uid: string; disabled?: string | undefined; boostCount?: number }) {
+export function ChatView({ kind, id, uid, disabled, boostCount = 0, canManage = false }: { kind: ChatKind; id: string; uid: string; disabled?: string | undefined; boostCount?: number; canManage?: boolean }) {
   const table = kind === "dm" ? "direct_messages" : "group_messages";
   const col = kind === "dm" ? "conversation_id" : "group_id";
   const qc = useQueryClient();
@@ -51,6 +54,8 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
   const seenEvents = useRef<Set<string> | null>(null);
   const media = useGroupMedia(kind === "group" ? id : "", boostCount);
   const premium = useIsPremium(uid);
+  const customRoles = useGroupCustomRoles(id, kind === "group" && boostCount >= 8);
+  const pins = useGroupPins(id, kind === "group");
   const booster = useQuery({ queryKey: ["group-booster", id, uid], enabled: kind === "group", refetchInterval: 5000, queryFn: async () => {
     const { data, error } = await supabase.from("group_boosts").select("user_id").eq("group_id", id).eq("user_id", uid).maybeSingle();
     if (error) throw error;
@@ -223,6 +228,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
     <div className="relative isolate flex min-h-0 flex-1 flex-col">
       {media.data?.background && <img src={media.data.background} alt="" className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-30" />}
       {celebrate && <BoostCelebration />}
+      {kind === "group" && <GroupPins groupId={id} canManage={canManage} onJump={jumpToMessage} />}
       {searching ? <MessageSearch kind={kind} id={id} onClose={() => setSearching(false)} /> : (
         <button onClick={() => setSearching(true)} aria-label="Search messages" className="absolute right-3 top-2 z-10 rounded-full border bg-background/90 p-1.5 text-muted-foreground shadow-sm hover:text-foreground"><Search className="size-4" /></button>
       )}
@@ -245,7 +251,13 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
                 const grouped = previousMessage && previousMessage.sender_id === message.sender_id && new Date(message.created_at).getTime() - new Date(previousMessage.created_at).getTime() < 5 * 60_000 && !message.reply_to_message_id && !message.forwarded_from_author;
                 const profile = profiles?.[message.sender_id];
                 const replyTo = message.reply_to_message_id ? replyLookup.get(message.reply_to_message_id) : undefined;
-                return <Bubble key={message.id} message={message} mine={message.sender_id === uid} grouped={!!grouped} showName={kind === "group"} profile={profile} claimerProfile={message.coin_claimed_by ? profiles?.[message.coin_claimed_by] : undefined} replyTo={replyTo} replyProfile={replyTo ? profiles?.[replyTo.sender_id] : undefined} kind={kind} chatId={id} uid={uid} highlighted={highlighted === message.id} onReply={() => startReply(message)} onJump={jumpToMessage} onSent={refreshMessages} />;
+                const isPinned = !!pins.data?.some((pin) => pin.message_id === message.id);
+                const togglePin = async () => {
+                  const { error } = await supabase.rpc(isPinned ? "unpin_group_message" : "pin_group_message", { _group: id, _message: message.id });
+                  if (error) toast.error(error.message);
+                  else await qc.invalidateQueries({ queryKey: ["group-pins", id] });
+                };
+                return <Bubble key={message.id} message={message} mine={message.sender_id === uid} grouped={!!grouped} showName={kind === "group"} profile={profile} customRole={customRoles.data?.byUser[message.sender_id]} claimerProfile={message.coin_claimed_by ? profiles?.[message.coin_claimed_by] : undefined} replyTo={replyTo} replyProfile={replyTo ? profiles?.[replyTo.sender_id] : undefined} kind={kind} chatId={id} uid={uid} highlighted={highlighted === message.id} canManage={kind === "group" && canManage} isPinned={isPinned} onPin={togglePin} onReply={() => startReply(message)} onJump={jumpToMessage} onSent={refreshMessages} />;
               })}
               {pending.map((item) => (
                 <li key={item.tempId} className="flex flex-col items-end">
@@ -293,13 +305,13 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
   );
 }
 
-function Bubble({ message: m, mine, grouped, showName, profile, claimerProfile, replyTo, replyProfile, kind, chatId, uid, highlighted, onReply, onJump, onSent }: { message: ChatMessage; mine: boolean; grouped: boolean; showName: boolean; profile?: PublicProfile | undefined; claimerProfile?: PublicProfile | undefined; replyTo?: ChatMessage | undefined; replyProfile?: PublicProfile | undefined; kind: ChatKind; chatId: string; uid: string; highlighted: boolean; onReply: () => void; onJump: (id: string) => void; onSent: () => void }) {
+function Bubble({ message: m, mine, grouped, showName, profile, customRole, claimerProfile, replyTo, replyProfile, kind, chatId, uid, highlighted, canManage, isPinned, onPin, onReply, onJump, onSent }: { message: ChatMessage; mine: boolean; grouped: boolean; showName: boolean; profile?: PublicProfile | undefined; customRole?: GroupCustomRole | undefined; claimerProfile?: PublicProfile | undefined; replyTo?: ChatMessage | undefined; replyProfile?: PublicProfile | undefined; kind: ChatKind; chatId: string; uid: string; highlighted: boolean; canManage: boolean; isPinned: boolean; onPin: () => void; onReply: () => void; onJump: (id: string) => void; onSent: () => void }) {
   const safeGif = m.gif_url && GIF_URL_RE.test(m.gif_url) ? m.gif_url : null;
   return (
     <li id={`msg-${m.id}`} className={cn("group flex scroll-mt-24 gap-1 rounded-xl transition-shadow sm:gap-2", mine ? "justify-end" : "justify-start", !grouped && "pt-3", highlighted && "ring-2 ring-gold ring-offset-2 ring-offset-background")}>
       {!mine && showName && <div className="w-8 shrink-0">{!grouped && profile?.username && <Link to="/u/$username" params={{ username: profile.username }} aria-label={`Open ${profile.display_name}'s profile`}><UserAvatar path={profile.avatar_path} name={profile.display_name} size="xs" className="size-8" /></Link>}</div>}
       <div className={cn("flex min-w-0 max-w-[80%] flex-col", mine ? "items-end" : "items-start")}>
-        {!grouped && <span className="mb-0.5 px-1 text-[11px] text-muted-foreground">{!mine && showName && <span className="mr-1.5 font-medium text-foreground">{profile?.display_name ?? "Unknown"}</span>}<time dateTime={m.created_at}>{clockTime(m.created_at)}</time></span>}
+        {!grouped && <span className="mb-0.5 px-1 text-[11px] text-muted-foreground">{!mine && showName && <span className="mr-1.5 font-medium text-foreground">{profile?.display_name ?? "Unknown"}</span>}{customRole && <span className={`custom-role-badge mr-1.5 rounded-full border px-1.5 py-0.5 text-[9px] font-semibold ${roleColorClass(customRole.color)}`}>{customRole.name}</span>}<time dateTime={m.created_at}>{clockTime(m.created_at)}</time></span>}
         {m.forwarded_from_author && <span className="mb-1 inline-flex items-center gap-1 px-1 text-[11px] font-medium text-muted-foreground"><Forward className="size-3" />Forwarded from {m.forwarded_from_author}</span>}
         <div className={cn("min-w-0 rounded-2xl px-3.5 py-2", mine ? "bg-bubble-own text-bubble-own-foreground" : "bg-surface-2 text-foreground")} title={clockTime(m.created_at)}>
           {replyTo && (
@@ -318,6 +330,7 @@ function Bubble({ message: m, mine, grouped, showName, profile, claimerProfile, 
       <div className="flex shrink-0 items-center self-center opacity-100 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0">
         <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Reply to message" title="Reply to message" onClick={onReply}><Reply className="size-4" /></Button>
         {m.coin_amount === null && <ForwardMessageDialog message={m} sourceKind={kind} sourceId={chatId} uid={uid} onSent={onSent} />}
+        {canManage && <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={isPinned ? "Unpin message" : "Pin message"} title={isPinned ? "Unpin message" : "Pin message"} onClick={onPin}>{isPinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}</Button>}
       </div>
     </li>
   );

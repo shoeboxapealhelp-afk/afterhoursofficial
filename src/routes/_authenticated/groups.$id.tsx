@@ -134,7 +134,7 @@ function GroupPage() {
         </header>
         {myRole && <VoiceRoom groupId={g.id} uid={uid} boostCount={g.boost_count} autoJoin={!!voice} />}
         {myRole ? (
-          <ChatView kind="group" id={id} uid={uid} boostCount={g.boost_count} />
+          <ChatView kind="group" id={id} uid={uid} boostCount={g.boost_count} canManage={myRole === "owner" || myRole === "moderator"} />
         ) : (
           <div className="grid flex-1 place-items-center p-6">
             <form onSubmit={join} className="surface-card w-full max-w-sm space-y-4 p-6 text-center">

@@ -309,3 +309,6 @@ html[data-accent]:not([data-accent="blue"]) {
 .chat-notice-progress { animation: chat-notice-progress 4s linear forwards; }
 @keyframes chat-notice-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .chat-notice-progress { animation: none; } }
+.custom-role-badge { background-size: 220% 100%; animation: custom-role-shimmer 3s linear infinite; }
+@keyframes custom-role-shimmer { 50% { filter: brightness(1.35); transform: translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) { .custom-role-badge { animation: none; } }
