@@ -18,11 +18,21 @@ const applicationSchema = z.object({
 });
 const applicationReviewSchema = z.object({ id: z.string().uuid(), status: z.enum(["accepted", "rejected", "interview_requested"]), note: z.string().max(1000) });
 const applicationIdSchema = z.object({ id: z.string().uuid() });
+const moderationSchema = z.object({ target: z.string().uuid(), action: z.enum(["warn", "mute", "ban", "kick"]), reason: z.string().trim().min(2).max(500), hours: z.number().int().min(0).max(8760), groupId: z.string().uuid().nullable() });
 
 async function requireRoot(userId: string, supabase: SupabaseClient<Database>) {
   const { data, error } = await supabase.rpc("is_root_admin", { _uid: userId });
   if (error || !data) throw new Error("Root administrator access required");
 }
+
+export const staffModerate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value: unknown) => moderationSchema.parse(value))
+  .handler(async ({ context, data }) => {
+    const { data: id, error } = await context.supabase.rpc("staff_moderate", { _target: data.target, _action: data.action, _reason: data.reason, _hours: data.hours, _group: data.groupId });
+    if (error) throw new Error(error.message);
+    return id;
+  });
 
 export const getStaffAccess = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
