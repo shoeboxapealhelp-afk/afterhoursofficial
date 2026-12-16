@@ -71,6 +71,13 @@
       "when": 1797416700584,
       "tag": "0009_patch_82_ticket_claiming",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797416913219,
+      "tag": "0010_patch_82_moderator_actions",
+      "breakpoints": true
     }
   ]
 }

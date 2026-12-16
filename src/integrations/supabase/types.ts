@@ -1750,6 +1750,16 @@ export type Database = {
       }
       shares_space: { Args: { _a: string; _b: string }; Returns: boolean }
       spin_slots: { Args: { _bet: number }; Returns: Json }
+      staff_moderate: {
+        Args: {
+          _action: string
+          _group?: string
+          _hours?: number
+          _reason: string
+          _target: string
+        }
+        Returns: string
+      }
       start_conversation: { Args: { _other: string }; Returns: string }
       start_staff_session: { Args: { _panel: string }; Returns: string }
       submit_moderator_application: {
