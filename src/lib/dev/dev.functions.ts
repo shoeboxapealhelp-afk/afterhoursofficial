@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { checkDevCredentials, issueDevToken, verifyDevToken } from "./devtoken";
+import { issueDevToken, verifyDevToken } from "./devtoken";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 type T = { token: string };
 const withToken = <X extends object>(i: X & Partial<T>) => {

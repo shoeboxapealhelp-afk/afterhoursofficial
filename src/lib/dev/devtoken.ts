@@ -38,12 +38,3 @@ export async function verifyDevToken(token: unknown) {
   const json = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
   if (typeof json.exp !== "number" || json.exp < Date.now()) throw new Error("Developer session expired");
 }
-
-export async function checkDevCredentials(username: string, password: string) {
-  const u = process.env["DEV_USERNAME"];
-  const p = process.env["DEV_PASSWORD"];
-  if (!u || !p) throw new Error("Developer access is not configured");
-  // Compare digests so timing does not leak length/content.
-  const [a = "", b = "", c = "", d = ""] = await Promise.all([username, u, password, p].map((v) => hmac(`cred:${v}`)));
-  return safeEqual(a, b) && safeEqual(c, d);
-}
