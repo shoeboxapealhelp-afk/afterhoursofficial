@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
 const panelSchema = z.object({ panel: z.enum(["mod", "dev"]) });
 const heartbeatSchema = z.object({ sessionId: z.string().uuid(), active: z.boolean() });
@@ -17,8 +19,8 @@ const applicationSchema = z.object({
 const applicationReviewSchema = z.object({ id: z.string().uuid(), status: z.enum(["accepted", "rejected", "interview_requested"]), note: z.string().max(1000) });
 const applicationIdSchema = z.object({ id: z.string().uuid() });
 
-async function requireRoot(context: { userId: string; supabase: { rpc: (name: "is_root_admin", args: { _uid: string }) => Promise<{ data: boolean | null; error: unknown }> } }) {
-  const { data, error } = await context.supabase.rpc("is_root_admin", { _uid: context.userId });
+async function requireRoot(userId: string, supabase: SupabaseClient<Database>) {
+  const { data, error } = await supabase.rpc("is_root_admin", { _uid: userId });
   if (error || !data) throw new Error("Root administrator access required");
 }
 
@@ -94,7 +96,7 @@ export const submitModeratorApplication = createServerFn({ method: "POST" })
 export const listModeratorApplications = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await requireRoot(context);
+    await requireRoot(context.userId, context.supabase);
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { data: applications, error } = await db.from("moderator_applications").select("*").order("created_at", { ascending: false }).limit(100);
     if (error) throw new Error(error.message);
@@ -108,7 +110,7 @@ export const setModeratorApplicationsOpen = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((value: unknown) => z.object({ open: z.boolean() }).parse(value))
   .handler(async ({ context, data }) => {
-    await requireRoot(context);
+    await requireRoot(context.userId, context.supabase);
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
     const { error } = await db.from("app_settings").upsert({ key: "moderator_applications_open", value: data.open });
     if (error) throw new Error(error.message);
@@ -120,7 +122,7 @@ export const reviewModeratorApplication = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((value: unknown) => applicationReviewSchema.parse(value))
   .handler(async ({ context, data }) => {
-    await requireRoot(context);
+    await requireRoot(context.userId, context.supabase);
     const { error } = await context.supabase.rpc("review_moderator_application", { _application: data.id, _status: data.status, _note: data.note });
     if (error) throw new Error(error.message);
     return true;
@@ -130,7 +132,7 @@ export const grantModeratorAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((value: unknown) => applicationIdSchema.parse(value))
   .handler(async ({ context, data }) => {
-    await requireRoot(context);
+    await requireRoot(context.userId, context.supabase);
     const { error } = await context.supabase.rpc("grant_application_moderator", { _application: data.id });
     if (error) throw new Error(error.message);
     return true;

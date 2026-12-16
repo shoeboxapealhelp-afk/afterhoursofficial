@@ -30,8 +30,10 @@ export const devLogin = createServerFn({ method: "POST" })
     const { data: isRoot, error } = await context.supabase.rpc("is_root_admin", { _uid: context.userId });
     if (error) throw new Error("Could not verify administrator access");
     if (!isRoot) return { ok: false as const, error: "Root administrator access required." };
+    const { data: staffSessionId, error: sessionError } = await context.supabase.rpc("start_staff_session", { _panel: "dev" });
+    if (sessionError || !staffSessionId) throw new Error("Could not start staff presence");
     await audit("dev_login", context.userId);
-    return { ok: true as const, ...(await issueDevToken(context.userId)) };
+    return { ok: true as const, staffSessionId, ...(await issueDevToken(context.userId)) };
   });
 
 export const devRefresh = createServerFn({ method: "POST" })

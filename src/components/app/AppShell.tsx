@@ -71,6 +71,7 @@ export function useUnreadNotifications(uid?: string) {
 }
 
 export async function signOut(router: ReturnType<typeof useRouter>, qc: QueryClient) {
+  await supabase.rpc("end_my_staff_sessions");
   const pending = lovable.auth.signOut({ callbackURL: "/" });
   await qc.cancelQueries();
   qc.clear();

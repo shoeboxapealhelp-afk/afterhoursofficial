@@ -29,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const d = data as { ban?: BanInfo | null; warning?: { id: string; reason: string } | null } | null;
       if (d?.ban) {
         toast.error(banMessage(d.ban), { duration: 20000 });
+        await supabase.rpc("end_my_staff_sessions");
         await qc.cancelQueries();
         qc.clear();
         const { error } = await lovable.auth.signOut({ callbackURL: "/auth" });
