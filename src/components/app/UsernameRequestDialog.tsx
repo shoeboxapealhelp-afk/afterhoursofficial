@@ -18,7 +18,7 @@ export function UsernameRequestDialog({ uid, current }: { uid: string; current: 
   const valid = USERNAME_RE.test(clean) && clean !== current;
   const submit = async () => {
     setBusy(true);
-    const { error } = await supabase.from("reports").insert({ reporter_id: uid, reported_id: uid, category: "username_change", requested_username: clean, details: why.trim() });
+    const { error } = await supabase.rpc("submit_username_request", { _username: clean, _reason: why.trim() });
     setBusy(false);
     if (error) { toast.error(errMsg(error)); return; }
     toast.success("Request sent — moderators will review it.");

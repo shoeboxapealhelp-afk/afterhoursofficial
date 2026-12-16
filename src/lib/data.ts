@@ -17,6 +17,14 @@ export const PROFILE_COLS = "id,username,display_name,avatar_path,bio,accent_col
 export const CATEGORIES = ["general", "music", "gaming", "art", "tech", "late night", "study", "sports"];
 export const GIF_URL_RE = /^https:\/\/media[0-9]*\.giphy\.com\/[^\s"'<>]+$/;
 
+export async function applyStaffPrefixes<T extends { id: string; display_name: string }>(profiles: T[]): Promise<T[]> {
+  if (!profiles.length) return profiles;
+  const { data: sessions, error } = await supabase.from("staff_sessions").select("user_id").is("revoked_at", null).gte("last_activity", new Date(Date.now() - 10 * 60_000).toISOString()).in("user_id", profiles.map((profile) => profile.id));
+  if (error) throw error;
+  const active = new Set((sessions ?? []).map((session) => session.user_id));
+  return profiles.map((profile) => active.has(profile.id) && !profile.display_name.startsWith("[MODERATOR] ") ? { ...profile, display_name: `[MODERATOR] ${profile.display_name}` } : profile);
+}
+
 export function errMsg(e: unknown, fallback = "Something went wrong. Please try again."): string {
   const m = (e as { message?: string })?.message;
   if (!m) return fallback;
@@ -46,10 +54,12 @@ export function useProfiles(ids: string[]) {
   return useQuery({
     queryKey: ["profiles", key],
     enabled: key.length > 0,
+    refetchInterval: 30_000,
     queryFn: async () => {
       const { data, error } = await supabase.from("profiles").select(PROFILE_COLS).in("id", key);
       if (error) throw error;
-      return Object.fromEntries((data ?? []).map((p) => [p.id, p as PublicProfile])) as Record<string, PublicProfile>;
+      const prefixed = await applyStaffPrefixes((data ?? []) as PublicProfile[]);
+      return Object.fromEntries(prefixed.map((profile) => [profile.id, profile])) as Record<string, PublicProfile>;
     },
   });
 }
@@ -81,7 +91,8 @@ export function useConversations(uid?: string) {
         supabase.from("profiles").select(PROFILE_COLS).in("id", others),
       ]);
       const readMap = Object.fromEntries((parts ?? []).map((p) => [p.conversation_id, p.last_read_at]));
-      const profMap = Object.fromEntries((profs ?? []).map((p) => [p.id, p as PublicProfile]));
+      const prefixed = await applyStaffPrefixes((profs ?? []) as PublicProfile[]);
+      const profMap = Object.fromEntries(prefixed.map((profile) => [profile.id, profile]));
       return Promise.all(
         convs.map(async (c, i) => {
           const [{ data: last }, { count }] = await Promise.all([

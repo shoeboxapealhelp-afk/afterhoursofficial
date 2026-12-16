@@ -3,13 +3,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { devRefresh } from "./dev.functions";
 import { endStaffSession, heartbeatStaffSession } from "@/lib/staff.functions";
-import { DEV_IDLE_MS } from "./devtoken";
 import { useAuth } from "@/lib/auth";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
 const KEY = "afterhours-dev-session";
-const IDLE_MS = DEV_IDLE_MS;
+const IDLE_MS = 10 * 60 * 1000;
 type SavedSession = { token: string; last: number; staffSessionId: string };
 type Ctx = {
   token: string | null;

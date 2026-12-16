@@ -96,6 +96,16 @@ export function AppShell({ children, fullHeight }: { children: ReactNode; fullHe
   useEffect(() => {
     try { setCollapsed(localStorage.getItem("ah-sidebar") === "1"); } catch { /* ignore */ }
   }, []);
+  useEffect(() => {
+    const channel = supabase.channel("staff-presence-live").on("postgres_changes", { event: "*", schema: "public", table: "staff_sessions" }, () => {
+      qc.invalidateQueries({ queryKey: ["profiles"] });
+      qc.invalidateQueries({ queryKey: ["profile"] });
+      qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.invalidateQueries({ queryKey: ["arcade"] });
+    }).subscribe();
+    const interval = setInterval(() => { qc.invalidateQueries({ queryKey: ["profiles"] }); qc.invalidateQueries({ queryKey: ["profile"] }); }, 30_000);
+    return () => { clearInterval(interval); void supabase.removeChannel(channel); };
+  }, [qc]);
   const toggle = () => {
     setCollapsed((c) => {
       try { localStorage.setItem("ah-sidebar", c ? "0" : "1"); } catch { /* ignore */ }
