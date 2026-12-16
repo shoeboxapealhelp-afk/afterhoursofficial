@@ -23,7 +23,7 @@ export function GroupAppearanceEditor({ g, onSaved }: { g: Group; onSaved: () =>
   };
   const upload = async (file: File | undefined, kind: "icon" | "banner") => {
     if (!file || busy) return;
-    if (file.size > 50 * 1024 * 1024 || !["image/gif", "image/webp", "image/png", "image/jpeg"].includes(file.type)) return toast.error("Use a GIF, WebP, PNG or JPG up to 50MB");
+    if (file.size > 50 * 1024 * 1024 || !["image/gif", "image/webp", "image/png", "image/jpeg"].includes(file.type)) { toast.error("Use a GIF, WebP, PNG or JPG up to 50MB"); return; }
     setBusy(true);
     const path = `${g.id}/${kind}/${crypto.randomUUID()}.${file.type.split("/")[1]}`;
     try {
@@ -84,7 +84,7 @@ export function SoundboardEditor({ g }: { g: Group }) {
   const clips = useQuery({ queryKey: ["group-soundboard", g.id], enabled: g.boost_count >= 10, queryFn: async () => { const { data, error } = await supabase.from("group_soundboard_clips").select("id,name,path").eq("group_id", g.id).order("created_at", { ascending: false }); if (error) throw error; return data ?? []; } });
   const upload = async () => {
     if (!file) return;
-    if (file.size > 20 * 1024 * 1024 || !["audio/mpeg", "audio/mp3"].includes(file.type)) return toast.error("Choose an MP3 up to 20MB");
+    if (file.size > 20 * 1024 * 1024 || !["audio/mpeg", "audio/mp3"].includes(file.type)) { toast.error("Choose an MP3 up to 20MB"); return; }
     setBusy(true);
     const path = `${g.id}/${crypto.randomUUID()}.mp3`;
     try {
