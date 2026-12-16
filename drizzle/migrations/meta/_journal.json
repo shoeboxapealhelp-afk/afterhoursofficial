@@ -50,6 +50,13 @@
       "when": 1797416340222,
       "tag": "0006_patch_82_chat_replies_forwarding",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797416542573,
+      "tag": "0007_patch_82_multi_boost_quantity",
+      "breakpoints": true
     }
   ]
 }

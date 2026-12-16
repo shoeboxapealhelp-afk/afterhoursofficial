@@ -1398,6 +1398,10 @@ export type Database = {
       }
       arcade_sync_debt_badge: { Args: { _uid: string }; Returns: undefined }
       boost_group: { Args: { _gid: string }; Returns: undefined }
+      boost_group_quantity: {
+        Args: { _gid: string; _quantity: number }
+        Returns: number
+      }
       can_join_voice: { Args: { _topic: string }; Returns: boolean }
       can_upload_group_media: {
         Args: { _gid: string; _tier: number }
