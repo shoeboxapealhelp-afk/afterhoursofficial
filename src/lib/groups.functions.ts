@@ -1,10 +1,12 @@
 import { createServerFn } from '@tanstack/react-start';
 import { verifyDevToken } from './dev/devtoken';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
 export const devGroupList = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: { token: string }) => i)
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const { data: groups, error } = await db.from('groups').select('id,name,custom_id,owner_id,visibility,boost_count,partnered').order('created_at', { ascending: false });
     if (error) throw new Error('Could not load groups');
@@ -18,9 +20,10 @@ export const devGroupList = createServerFn({ method: 'POST' })
   });
 
 export const devPartnerDecision = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: { token: string; groupId: string; requestId?: string | undefined; place?: number | undefined; deny?: boolean }) => i)
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     if (data.deny && !data.requestId) throw new Error('Choose a request');
     const result = data.deny
@@ -31,9 +34,10 @@ export const devPartnerDecision = createServerFn({ method: 'POST' })
   });
 
 export const devGroupMessages = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: { token: string; groupId: string; reason: string; before?: string | undefined }) => i)
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     if (typeof data.reason !== 'string' || data.reason.trim().length < 10 || data.reason.length > 500) throw new Error('Provide an investigation reason of 10–500 characters');
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const { data: group, error: groupError } = await db.from('groups').select('id,name,custom_id').eq('custom_id', data.groupId.trim().replace(/^#/, '')).maybeSingle();
@@ -49,12 +53,13 @@ export const devGroupMessages = createServerFn({ method: 'POST' })
     return { group, messages: (messages ?? []).map(m => ({ ...m, username: profiles?.find(p => p.id === m.sender_id)?.username ?? 'Deleted account' })), next: messages?.length === 100 ? messages[99]?.created_at : undefined };
   });
 export const devSetBoostAllowance = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: { token: string; username: string; extraBoosts: number }) => {
     if (!/^[a-zA-Z0-9_.]{1,24}$/.test(i.username) || !Number.isInteger(i.extraBoosts) || i.extraBoosts < 0 || i.extraBoosts > 100) throw new Error('Invalid input');
     return i;
   })
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const { data: profile } = await db.from('profiles').select('id,username').ilike('username', data.username).maybeSingle();
     if (!profile) throw new Error('No account with that username');

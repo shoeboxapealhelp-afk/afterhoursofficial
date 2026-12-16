@@ -42,7 +42,7 @@ export function DevLoginDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <div className="space-y-4 py-2">
             <div className="rounded-lg border bg-muted/50 p-4 text-sm text-muted-foreground">
               <ShieldCheck className="mb-2 size-5 text-gold" aria-hidden />
-              Sign in with an administrator account, then start a five-minute developer session.
+              Sign in with the root administrator account, then start a ten-minute developer session. Real input refreshes it; background activity does not.
             </div>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <Button
@@ -60,7 +60,7 @@ export function DevLoginDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                     setError(result.error);
                     return;
                   }
-                  start(result.token);
+                  start(result.token, result.staffSessionId);
                   setSuccess(true);
                 } catch (caught) {
                   setError(errMsg(caught, "Sign in with an administrator account first."));

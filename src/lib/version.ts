@@ -1,2 +1,2 @@
 // Bump this when a meaningful AfterHours update ships.
-export const PATCH_VERSION = "6";
+export const PATCH_VERSION = "8.2";

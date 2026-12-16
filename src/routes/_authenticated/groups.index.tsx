@@ -14,6 +14,7 @@ import { Empty, Page, PageHeader } from "@/components/app/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIES, errMsg, GROUP_COLS, timeAgo, useMyGroups, type Group } from "@/lib/data";
+import { GroupIcon, useGroupAssets } from "@/hooks/use-group-assets";
 
 export const Route = createFileRoute("/_authenticated/groups/")({
   validateSearch: (s: Record<string, unknown>): { create?: boolean | undefined } => ({ create: s["create"] === true || s["create"] === "true" ? true : undefined }),
@@ -29,8 +30,12 @@ export const Route = createFileRoute("/_authenticated/groups/")({
 });
 
 function GroupCard({ g, meta }: { g: Group; meta?: string }) {
+  const assets = useGroupAssets(g.id, g.icon_path, g.banner_path, g.boost_count);
   return (
-    <Link to="/groups/$id" params={{ id: g.id }} className="surface-card lift block p-6">
+    <Link to="/groups/$id" params={{ id: g.id }} data-group-accent={g.accent_color} className={`surface-card lift relative isolate block overflow-hidden p-6 ${g.partnered ? "partner-neon" : ""}`}>
+      {assets.data?.banner && <img src={assets.data.banner} alt="" loading="lazy" className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-20" />}
+      <GroupIcon url={assets.data?.icon} name={g.name} className="mb-3 size-10" />
+      {g.badge_tag && <span className="mb-2 inline-block rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold">{g.badge_tag}</span>}
       <div className="flex items-center gap-2 text-[11px] uppercase tracking-widest text-gold">
         {g.visibility === "private" ? <Lock className="size-3" aria-label="Private" /> : <Globe className="size-3" aria-label="Public" />}
         {g.category}

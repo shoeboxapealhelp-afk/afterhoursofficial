@@ -7,6 +7,7 @@ import { lovable } from "@/integrations/lovable-client";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { banMessage, type BanInfo } from "@/lib/ban";
+import { applyStaffPrefixes } from "@/lib/data";
 
 export type Profile = Tables<"profiles">;
 export const SIGNUP_PROFILE_KEY = "ah-signup-profile";
@@ -29,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const d = data as { ban?: BanInfo | null; warning?: { id: string; reason: string } | null } | null;
       if (d?.ban) {
         toast.error(banMessage(d.ban), { duration: 20000 });
+        await supabase.rpc("end_my_staff_sessions");
         await qc.cancelQueries();
         qc.clear();
         const { error } = await lovable.auth.signOut({ callbackURL: "/auth" });
@@ -71,7 +73,9 @@ export function useMyProfile() {
       if (!uid) return null;
       const { data, error } = await supabase.from("profiles").select("*").eq("id", uid).maybeSingle();
       if (error) throw error;
-      return data;
+      if (!data) return null;
+      const [profile] = await applyStaffPrefixes([data]);
+      return profile ?? data;
     },
   });
 }

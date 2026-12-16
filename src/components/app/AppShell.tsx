@@ -11,6 +11,7 @@ import { Brand, ThemeToggle } from "@/components/site/PublicLayout";
 import { UserAvatar } from "@/components/UserAvatar";
 import { AnnouncementPopup } from "./AnnouncementPopup";
 import { IncomingCallBanner } from "@/components/groups/IncomingCallBanner";
+import { ChatNotifications } from "@/components/chat/ChatNotifications";
 import { cn } from "@/lib/utils";
 import { useDevSession } from "@/lib/dev/DevSession";
 import { lovable } from "@/integrations/lovable-client";
@@ -70,6 +71,7 @@ export function useUnreadNotifications(uid?: string) {
 }
 
 export async function signOut(router: ReturnType<typeof useRouter>, qc: QueryClient) {
+  await supabase.rpc("end_my_staff_sessions");
   const pending = lovable.auth.signOut({ callbackURL: "/" });
   await qc.cancelQueries();
   qc.clear();
@@ -94,6 +96,16 @@ export function AppShell({ children, fullHeight }: { children: ReactNode; fullHe
   useEffect(() => {
     try { setCollapsed(localStorage.getItem("ah-sidebar") === "1"); } catch { /* ignore */ }
   }, []);
+  useEffect(() => {
+    const channel = supabase.channel("staff-presence-live").on("postgres_changes", { event: "*", schema: "public", table: "staff_sessions" }, () => {
+      qc.invalidateQueries({ queryKey: ["profiles"] });
+      qc.invalidateQueries({ queryKey: ["profile"] });
+      qc.invalidateQueries({ queryKey: ["conversations"] });
+      qc.invalidateQueries({ queryKey: ["arcade"] });
+    }).subscribe();
+    const interval = setInterval(() => { qc.invalidateQueries({ queryKey: ["profiles"] }); qc.invalidateQueries({ queryKey: ["profile"] }); }, 30_000);
+    return () => { clearInterval(interval); void supabase.removeChannel(channel); };
+  }, [qc]);
   const toggle = () => {
     setCollapsed((c) => {
       try { localStorage.setItem("ah-sidebar", c ? "0" : "1"); } catch { /* ignore */ }
@@ -207,6 +219,7 @@ export function AppShell({ children, fullHeight }: { children: ReactNode; fullHe
       </nav>
       <AnnouncementPopup />
       <IncomingCallBanner uid={uid} />
+      <ChatNotifications uid={uid} />
     </div>
   );
 }

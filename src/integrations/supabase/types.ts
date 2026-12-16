@@ -194,6 +194,8 @@ export type Database = {
       arcade_tickets: {
         Row: {
           amount: number
+          claimed_at: string | null
+          claimed_by_user_id: string | null
           created_at: string
           id: string
           kind: string
@@ -208,6 +210,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount?: number
+          claimed_at?: string | null
+          claimed_by_user_id?: string | null
           created_at?: string
           id?: string
           kind: string
@@ -221,6 +225,8 @@ export type Database = {
         }
         Update: {
           amount?: number
+          claimed_at?: string | null
+          claimed_by_user_id?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -233,6 +239,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "arcade_tickets_claimed_by_user_id_fkey"
+            columns: ["claimed_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "arcade_tickets_user_id_fkey"
             columns: ["user_id"]
@@ -402,9 +415,11 @@ export type Database = {
           coin_claimed_by: string | null
           conversation_id: string
           created_at: string
+          forwarded_from_author: string | null
           gif_url: string | null
           id: string
           image_paths: string[]
+          reply_to_message_id: string | null
           sender_id: string
         }
         ComputedFields: never
@@ -415,9 +430,11 @@ export type Database = {
           coin_claimed_by?: string | null
           conversation_id: string
           created_at?: string
+          forwarded_from_author?: string | null
           gif_url?: string | null
           id?: string
           image_paths?: string[]
+          reply_to_message_id?: string | null
           sender_id?: string
         }
         Update: {
@@ -427,9 +444,11 @@ export type Database = {
           coin_claimed_by?: string | null
           conversation_id?: string
           created_at?: string
+          forwarded_from_author?: string | null
           gif_url?: string | null
           id?: string
           image_paths?: string[]
+          reply_to_message_id?: string | null
           sender_id?: string
         }
         Relationships: [
@@ -445,6 +464,13 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "direct_messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "direct_messages"
             referencedColumns: ["id"]
           },
           {
@@ -560,6 +586,39 @@ export type Database = {
           },
         ]
       }
+      group_custom_roles: {
+        Row: {
+          color: string
+          created_at: string
+          group_id: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          group_id: string
+          id?: string
+          name: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          group_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_custom_roles_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_events: {
         Row: {
           actor_id: string
@@ -602,17 +661,23 @@ export type Database = {
       group_media: {
         Row: {
           background_path: string | null
+          entry_sound_path: string | null
+          exit_sound_path: string | null
           group_id: string
           sound_path: string | null
         }
         ComputedFields: never
         Insert: {
           background_path?: string | null
+          entry_sound_path?: string | null
+          exit_sound_path?: string | null
           group_id: string
           sound_path?: string | null
         }
         Update: {
           background_path?: string | null
+          entry_sound_path?: string | null
+          exit_sound_path?: string | null
           group_id?: string
           sound_path?: string | null
         }
@@ -622,6 +687,47 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: true
             referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_member_custom_roles: {
+        Row: {
+          group_id: string
+          role_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          role_id: string
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          role_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_member_custom_roles_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_member_custom_roles_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "group_custom_roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_member_custom_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -673,10 +779,12 @@ export type Database = {
           coin_claimed_at: string | null
           coin_claimed_by: string | null
           created_at: string
+          forwarded_from_author: string | null
           gif_url: string | null
           group_id: string
           id: string
           image_paths: string[]
+          reply_to_message_id: string | null
           sender_id: string
         }
         ComputedFields: never
@@ -686,10 +794,12 @@ export type Database = {
           coin_claimed_at?: string | null
           coin_claimed_by?: string | null
           created_at?: string
+          forwarded_from_author?: string | null
           gif_url?: string | null
           group_id: string
           id?: string
           image_paths?: string[]
+          reply_to_message_id?: string | null
           sender_id?: string
         }
         Update: {
@@ -698,10 +808,12 @@ export type Database = {
           coin_claimed_at?: string | null
           coin_claimed_by?: string | null
           created_at?: string
+          forwarded_from_author?: string | null
           gif_url?: string | null
           group_id?: string
           id?: string
           image_paths?: string[]
+          reply_to_message_id?: string | null
           sender_id?: string
         }
         Relationships: [
@@ -720,10 +832,104 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "group_messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "group_messages"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "group_messages_sender_id_fkey"
             columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_pins: {
+        Row: {
+          created_at: string
+          group_id: string
+          message_id: string
+          pinned_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_id: string
+          message_id: string
+          pinned_by: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          message_id?: string
+          pinned_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_pins_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_pins_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "group_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_pins_pinned_by_fkey"
+            columns: ["pinned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_soundboard_clips: {
+        Row: {
+          created_at: string
+          created_by: string
+          group_id: string
+          id: string
+          name: string
+          path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          group_id: string
+          id?: string
+          name: string
+          path: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          group_id?: string
+          id?: string
+          name?: string
+          path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_soundboard_clips_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_soundboard_clips_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
             referencedColumns: ["id"]
           },
         ]
@@ -767,11 +973,15 @@ export type Database = {
       }
       groups: {
         Row: {
+          accent_color: string
+          badge_tag: string
+          banner_path: string | null
           boost_count: number
           category: string
           created_at: string
           custom_id: string
           description: string
+          icon_path: string | null
           id: string
           invite_slug: string | null
           last_message_at: string | null
@@ -783,11 +993,15 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accent_color?: string
+          badge_tag?: string
+          banner_path?: string | null
           boost_count?: number
           category?: string
           created_at?: string
           custom_id?: string
           description?: string
+          icon_path?: string | null
           id?: string
           invite_slug?: string | null
           last_message_at?: string | null
@@ -798,11 +1012,15 @@ export type Database = {
           visibility?: string
         }
         Update: {
+          accent_color?: string
+          badge_tag?: string
+          banner_path?: string | null
           boost_count?: number
           category?: string
           created_at?: string
           custom_id?: string
           description?: string
+          icon_path?: string | null
           id?: string
           invite_slug?: string | null
           last_message_at?: string | null
@@ -936,6 +1154,73 @@ export type Database = {
           {
             foreignKeyName: "moderation_actions_target_user_id_fkey"
             columns: ["target_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      moderator_applications: {
+        Row: {
+          age: number
+          contact_handle: string
+          created_at: string
+          experience: string
+          id: string
+          moderator_granted_at: string | null
+          motivation: string
+          review_note: string
+          reviewed_at: string | null
+          reviewer_id: string | null
+          status: string
+          timezone: string
+          user_id: string
+          weekly_availability: string
+        }
+        ComputedFields: never
+        Insert: {
+          age: number
+          contact_handle: string
+          created_at?: string
+          experience: string
+          id?: string
+          moderator_granted_at?: string | null
+          motivation: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          status?: string
+          timezone: string
+          user_id: string
+          weekly_availability: string
+        }
+        Update: {
+          age?: number
+          contact_handle?: string
+          created_at?: string
+          experience?: string
+          id?: string
+          moderator_granted_at?: string | null
+          motivation?: string
+          review_note?: string
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          status?: string
+          timezone?: string
+          user_id?: string
+          weekly_availability?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moderator_applications_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "moderator_applications_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1206,6 +1491,30 @@ export type Database = {
         }
         Relationships: []
       }
+      root_administrators: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "root_administrators_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       slot_spins: {
         Row: {
           balance_after: number
@@ -1245,6 +1554,42 @@ export type Database = {
           won?: boolean
         }
         Relationships: []
+      }
+      staff_sessions: {
+        Row: {
+          created_at: string
+          id: string
+          last_activity: string
+          panel: string
+          revoked_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          last_activity?: string
+          panel: string
+          revoked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          last_activity?: string
+          panel?: string
+          revoked_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "staff_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_badges: {
         Row: {
@@ -1326,6 +1671,55 @@ export type Database = {
         }
         Relationships: []
       }
+      username_requests: {
+        Row: {
+          created_at: string
+          id: string
+          reason: string
+          requested_username: string
+          reviewed_at: string | null
+          reviewer_id: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          reason?: string
+          requested_username: string
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: string
+          requested_username?: string
+          reviewed_at?: string | null
+          reviewer_id?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "username_requests_reviewer_id_fkey"
+            columns: ["reviewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "username_requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1370,14 +1764,27 @@ export type Database = {
         }
         Returns: undefined
       }
+      arcade_staff_upload_path: {
+        Args: { _extension: string; _ticket: string }
+        Returns: string
+      }
       arcade_sync_debt_badge: { Args: { _uid: string }; Returns: undefined }
+      assign_group_custom_role: {
+        Args: { _gid: string; _member: string; _role: string }
+        Returns: undefined
+      }
       boost_group: { Args: { _gid: string }; Returns: undefined }
+      boost_group_quantity: {
+        Args: { _gid: string; _quantity: number }
+        Returns: number
+      }
       can_join_voice: { Args: { _topic: string }; Returns: boolean }
       can_upload_group_media: {
         Args: { _gid: string; _tier: number }
         Returns: boolean
       }
       check_email_ban: { Args: { _email: string }; Returns: Json }
+      claim_arcade_ticket: { Args: { _ticket: string }; Returns: undefined }
       create_group: {
         Args: {
           _category: string
@@ -1392,7 +1799,29 @@ export type Database = {
         Args: { _confirm_name: string; _gid: string }
         Returns: undefined
       }
+      delete_group_custom_role: {
+        Args: { _gid: string; _role: string }
+        Returns: undefined
+      }
+      delete_soundboard_clip: {
+        Args: { _clip: string; _gid: string }
+        Returns: undefined
+      }
       deny_partner_request: { Args: { _request: string }; Returns: undefined }
+      end_my_staff_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      end_staff_session: { Args: { _session: string }; Returns: undefined }
+      forward_chat_message: {
+        Args: {
+          _destination: string
+          _source_kind: string
+          _source_message_id: string
+          _target_kind: string
+        }
+        Returns: string
+      }
       get_group_invite: {
         Args: { _slug: string }
         Returns: {
@@ -1405,6 +1834,10 @@ export type Database = {
           name: string
           visibility: string
         }[]
+      }
+      grant_application_moderator: {
+        Args: { _application: string }
+        Returns: undefined
       }
       group_add_member: {
         Args: { _gid: string; _username: string }
@@ -1424,12 +1857,17 @@ export type Database = {
         Returns: boolean
       }
       heartbeat_group_voice: { Args: { _gid: string }; Returns: undefined }
+      heartbeat_staff_session: {
+        Args: { _active: boolean; _session: string }
+        Returns: string
+      }
       is_group_member: {
         Args: { _gid: string; _uid: string }
         Returns: boolean
       }
       is_participant: { Args: { _cid: string; _uid: string }; Returns: boolean }
       is_restricted: { Args: { _uid: string }; Returns: boolean }
+      is_root_admin: { Args: { _uid: string }; Returns: boolean }
       join_group: {
         Args: { _gid: string; _password: string }
         Returns: undefined
@@ -1450,18 +1888,50 @@ export type Database = {
         }[]
       }
       partner_rank: { Args: { _user: string }; Returns: number }
+      pin_group_message: {
+        Args: { _group: string; _message: string }
+        Returns: undefined
+      }
       place_partner_group: {
         Args: { _gid: string; _place: number; _request?: string }
         Returns: undefined
       }
+      play_soundboard_clip: { Args: { _clip: string }; Returns: undefined }
       redeem_group_invite: {
         Args: { _password?: string; _slug: string }
         Returns: string
       }
       request_group_partner: { Args: { _gid: string }; Returns: string }
+      review_moderator_application: {
+        Args: { _application: string; _note: string; _status: string }
+        Returns: undefined
+      }
+      review_username_request: {
+        Args: { _approve: boolean; _request: string }
+        Returns: undefined
+      }
       ring_group: { Args: { _gid: string }; Returns: string }
+      save_group_custom_role: {
+        Args: { _color: string; _gid: string; _name: string; _role: string }
+        Returns: string
+      }
+      save_soundboard_clip: {
+        Args: { _gid: string; _name: string; _path: string }
+        Returns: string
+      }
       send_chat_coins: {
         Args: { _amount: number; _destination: string; _kind: string }
+        Returns: string
+      }
+      send_chat_content: {
+        Args: {
+          _body: string
+          _destination: string
+          _gif_url: string
+          _kind: string
+          _paths: string[]
+          _reply_to?: string
+        }
         Returns: string
       }
       send_chat_images: {
@@ -1473,6 +1943,16 @@ export type Database = {
         }
         Returns: string
       }
+      set_group_appearance: {
+        Args: {
+          _accent: string
+          _badge: string
+          _banner: string
+          _gid: string
+          _icon: string
+        }
+        Returns: undefined
+      }
       set_group_perks: {
         Args: {
           _background: string
@@ -1482,11 +1962,45 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_group_sound_paths: {
+        Args: { _entry: string; _exit: string; _gid: string }
+        Returns: undefined
+      }
       shares_space: { Args: { _a: string; _b: string }; Returns: boolean }
       spin_slots: { Args: { _bet: number }; Returns: Json }
+      staff_moderate: {
+        Args: {
+          _action: string
+          _group?: string
+          _hours?: number
+          _reason: string
+          _target: string
+        }
+        Returns: string
+      }
       start_conversation: { Args: { _other: string }; Returns: string }
+      start_staff_session: { Args: { _panel: string }; Returns: string }
+      submit_moderator_application: {
+        Args: {
+          _age: number
+          _availability: string
+          _contact: string
+          _experience: string
+          _motivation: string
+          _timezone: string
+        }
+        Returns: string
+      }
+      submit_username_request: {
+        Args: { _reason: string; _username: string }
+        Returns: string
+      }
       take_nour_quiz: { Args: { _answers: number[] }; Returns: string }
       unboost_group: { Args: { _gid: string }; Returns: undefined }
+      unpin_group_message: {
+        Args: { _group: string; _message: string }
+        Returns: undefined
+      }
       update_group: {
         Args: {
           _category: string

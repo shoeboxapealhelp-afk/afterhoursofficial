@@ -17,7 +17,7 @@ import { formatChips, parseBet } from "@/lib/gamble/chips";
 const EXTENSIONS = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" } as const;
 type SelectedImage = { file: File; preview: string };
 
-export function ChatComposerMenu({ kind, id, uid, onSent }: { kind: "dm" | "group"; id: string; uid: string; onSent: () => void }) {
+export function ChatComposerMenu({ kind, id, uid, replyToId, onSent }: { kind: "dm" | "group"; id: string; uid: string; replyToId?: string | undefined; onSent: () => void }) {
   const qc = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
   const [imageOpen, setImageOpen] = useState(false);
@@ -53,7 +53,7 @@ export function ChatComposerMenu({ kind, id, uid, onSent }: { kind: "dm" | "grou
           if (error) throw new Error(error.message);
           paths.push(path);
         }
-        await uploadImages({ data: { kind, id, body: caption.trim(), paths } });
+        await uploadImages({ data: { kind, id, body: caption.trim(), paths, replyTo: replyToId ?? null } });
       } catch (error) {
         if (paths.length) await supabase.storage.from("chat-media").remove(paths);
         throw error;

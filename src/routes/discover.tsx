@@ -10,6 +10,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { CATEGORIES, GROUP_COLS, PROFILE_COLS, type Group, type PublicProfile } from "@/lib/data";
+import { GroupIcon, useGroupAssets } from "@/hooks/use-group-assets";
 
 export const Route = createFileRoute("/discover")({
   head: () => ({
@@ -24,6 +25,16 @@ export const Route = createFileRoute("/discover")({
   }),
   component: Discover,
 });
+
+function DiscoverGroupCard({ g }: { g: Group }) {
+  const assets = useGroupAssets(g.id, g.icon_path, g.banner_path, g.boost_count);
+  return <Link to="/groups/$id" params={{ id: g.id }} data-group-accent={g.accent_color} className={`surface-card lift relative isolate block overflow-hidden p-5 ${g.partnered ? "partner-neon" : ""}`}>
+    {assets.data?.banner && <img src={assets.data.banner} alt="" loading="lazy" className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-25" />}
+    <div className="flex items-center gap-3"><GroupIcon url={assets.data?.icon} name={g.name} className="size-10" /><div className="min-w-0"><p className="text-xs uppercase tracking-widest text-gold">{g.category}</p><h3 className="mt-1 truncate font-display text-lg">{g.name}</h3></div></div>
+    <div className="mt-2 flex flex-wrap items-center gap-2">{g.badge_tag && <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold">{g.badge_tag}</span>}<PartnerMark partnered={g.partnered} />{g.boost_count > 0 && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">⚡ {g.boost_count}</span>}</div>
+    <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{g.description || "No description yet."}</p>
+  </Link>;
+}
 
 function Discover() {
   const { session } = useAuth();
@@ -87,13 +98,7 @@ function Discover() {
             <p className="mt-3 text-sm text-muted-foreground">No rooms match yet.</p>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {groups.data.map((g) => (
-                <Link key={g.id} to="/groups/$id" params={{ id: g.id }} className="surface-card lift block p-5">
-                  <p className="text-xs uppercase tracking-widest text-gold">{g.category}</p>
-                  <h3 className="mt-1 truncate font-display text-lg">{g.name} <PartnerMark partnered={g.partnered} />{(g.boost_count ?? 0) > 0 && <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 align-middle text-xs font-medium text-primary">⚡ {g.boost_count}</span>}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{g.description || "No description yet."}</p>
-                </Link>
-              ))}
+              {groups.data.map((g) => <DiscoverGroupCard key={g.id} g={g} />)}
             </div>
           )}
         </section>

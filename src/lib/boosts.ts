@@ -5,8 +5,29 @@ export const BOOST_EMOJIS = [
   { code: ':boost_party:', label: 'Boost party', glyph: '🎉' },
   { code: ':boost_heart:', label: 'Electric heart', glyph: '💖' },
 ] as const;
-export function boostPerks(count: number) {
-  return { invite: count >= 1, background: count >= 2, sound: count >= 3, partner: count > 3 };
+export function boostPerks(count: number, uniqueBoosters = 0) {
+  return {
+    invite: count >= 1,
+    pins20: count >= 1,
+    badge: count >= 1,
+    background: count >= 2,
+    accent: count >= 2,
+    gradient: count >= 2,
+    sound: count >= 3,
+    voiceQuality: count >= 3,
+    animatedIcon: count >= 5,
+    animatedBanner: count >= 5,
+    customRoles: count >= 8,
+    animatedRoles: count >= 8,
+    soundboard: count >= 10,
+    partner: uniqueBoosters > 3,
+  };
+}
+export function pinLimit(boostCount: number) {
+  return boostCount >= 1 ? 20 : 5;
+}
+export function boostCapacity(isPremium: boolean, extraBoosts: number) {
+  return (isPremium ? 2 : 0) + Math.max(0, extraBoosts);
 }
 export function placeOnPodium<T extends { group_id: string; place: number }>(rows: T[], groupId: string, place: number) {
   if (![1, 2, 3].includes(place)) throw new Error('Invalid place');

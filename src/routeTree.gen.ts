@@ -12,16 +12,19 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as ApplyRouteImport } from './routes/apply'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DiscoverRouteImport } from './routes/discover'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedCashOutRouteImport } from './routes/_authenticated/cash-out'
+import { Route as AuthenticatedDevRouteImport } from './routes/_authenticated/dev'
 import { Route as AuthenticatedDevLogsRouteImport } from './routes/_authenticated/dev-logs'
 import { Route as AuthenticatedGambleRouteImport } from './routes/_authenticated/gamble'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
+import { Route as AuthenticatedModRouteImport } from './routes/_authenticated/mod'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedNourRouteImport } from './routes/_authenticated/nour'
 import { Route as AuthenticatedPremiumRouteImport } from './routes/_authenticated/premium'
@@ -29,6 +32,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as AuthenticatedTicketsRouteImport } from './routes/_authenticated/tickets'
+import { Route as GSlugRouteImport } from './routes/g.$slug'
 import { Route as InviteSlugRouteImport } from './routes/invite.$slug'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as AuthenticatedGroupsIndexRouteImport } from './routes/_authenticated/groups.index'
@@ -49,6 +53,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApplyRoute = ApplyRouteImport.update({
+  id: '/apply',
+  path: '/apply',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -81,6 +90,11 @@ const AuthenticatedCashOutRoute = AuthenticatedCashOutRouteImport.update({
   path: '/cash-out',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDevRoute = AuthenticatedDevRouteImport.update({
+  id: '/dev',
+  path: '/dev',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDevLogsRoute = AuthenticatedDevLogsRouteImport.update({
   id: '/dev-logs',
   path: '/dev-logs',
@@ -99,6 +113,11 @@ const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
 const AuthenticatedMessagesRoute = AuthenticatedMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedModRoute = AuthenticatedModRouteImport.update({
+  id: '/mod',
+  path: '/mod',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedNotificationsRoute =
@@ -136,6 +155,11 @@ const AuthenticatedTicketsRoute = AuthenticatedTicketsRouteImport.update({
   id: '/tickets',
   path: '/tickets',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const GSlugRoute = GSlugRouteImport.update({
+  id: '/g/$slug',
+  path: '/g/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const InviteSlugRoute = InviteSlugRouteImport.update({
   id: '/invite/$slug',
@@ -178,16 +202,19 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/apply': typeof ApplyRoute
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/cash-out': typeof AuthenticatedCashOutRoute
+  '/dev': typeof AuthenticatedDevRoute
   '/dev-logs': typeof AuthenticatedDevLogsRoute
   '/gamble': typeof AuthenticatedGambleRoute
   '/home': typeof AuthenticatedHomeRoute
   '/messages': typeof AuthenticatedMessagesRouteWithChildren
+  '/mod': typeof AuthenticatedModRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/nour': typeof AuthenticatedNourRoute
   '/premium': typeof AuthenticatedPremiumRoute
@@ -195,6 +222,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/tickets': typeof AuthenticatedTicketsRoute
+  '/g/$slug': typeof GSlugRoute
   '/invite/$slug': typeof InviteSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/groups/$id': typeof AuthenticatedGroupsIdRoute
@@ -206,15 +234,18 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/apply': typeof ApplyRoute
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/cash-out': typeof AuthenticatedCashOutRoute
+  '/dev': typeof AuthenticatedDevRoute
   '/dev-logs': typeof AuthenticatedDevLogsRoute
   '/gamble': typeof AuthenticatedGambleRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/mod': typeof AuthenticatedModRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/nour': typeof AuthenticatedNourRoute
   '/premium': typeof AuthenticatedPremiumRoute
@@ -222,6 +253,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/tickets': typeof AuthenticatedTicketsRoute
+  '/g/$slug': typeof GSlugRoute
   '/invite/$slug': typeof InviteSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/groups/$id': typeof AuthenticatedGroupsIdRoute
@@ -235,16 +267,19 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
+  '/apply': typeof ApplyRoute
   '/auth': typeof AuthRoute
   '/discover': typeof DiscoverRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/_authenticated/cash-out': typeof AuthenticatedCashOutRoute
+  '/_authenticated/dev': typeof AuthenticatedDevRoute
   '/_authenticated/dev-logs': typeof AuthenticatedDevLogsRoute
   '/_authenticated/gamble': typeof AuthenticatedGambleRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/messages': typeof AuthenticatedMessagesRouteWithChildren
+  '/_authenticated/mod': typeof AuthenticatedModRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/nour': typeof AuthenticatedNourRoute
   '/_authenticated/premium': typeof AuthenticatedPremiumRoute
@@ -252,6 +287,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/_authenticated/tickets': typeof AuthenticatedTicketsRoute
+  '/g/$slug': typeof GSlugRoute
   '/invite/$slug': typeof InviteSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/_authenticated/groups/$id': typeof AuthenticatedGroupsIdRoute
@@ -265,16 +301,19 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/about'
+    | '/apply'
     | '/auth'
     | '/discover'
     | '/privacy'
     | '/reset-password'
     | '/terms'
     | '/cash-out'
+    | '/dev'
     | '/dev-logs'
     | '/gamble'
     | '/home'
     | '/messages'
+    | '/mod'
     | '/notifications'
     | '/nour'
     | '/premium'
@@ -282,6 +321,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/setup'
     | '/tickets'
+    | '/g/$slug'
     | '/invite/$slug'
     | '/u/$username'
     | '/groups/$id'
@@ -293,15 +333,18 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/about'
+    | '/apply'
     | '/auth'
     | '/discover'
     | '/privacy'
     | '/reset-password'
     | '/terms'
     | '/cash-out'
+    | '/dev'
     | '/dev-logs'
     | '/gamble'
     | '/home'
+    | '/mod'
     | '/notifications'
     | '/nour'
     | '/premium'
@@ -309,6 +352,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/setup'
     | '/tickets'
+    | '/g/$slug'
     | '/invite/$slug'
     | '/u/$username'
     | '/groups/$id'
@@ -321,16 +365,19 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/about'
+    | '/apply'
     | '/auth'
     | '/discover'
     | '/privacy'
     | '/reset-password'
     | '/terms'
     | '/_authenticated/cash-out'
+    | '/_authenticated/dev'
     | '/_authenticated/dev-logs'
     | '/_authenticated/gamble'
     | '/_authenticated/home'
     | '/_authenticated/messages'
+    | '/_authenticated/mod'
     | '/_authenticated/notifications'
     | '/_authenticated/nour'
     | '/_authenticated/premium'
@@ -338,6 +385,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/setup'
     | '/_authenticated/tickets'
+    | '/g/$slug'
     | '/invite/$slug'
     | '/u/$username'
     | '/_authenticated/groups/$id'
@@ -351,11 +399,13 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
+  ApplyRoute: typeof ApplyRoute
   AuthRoute: typeof AuthRoute
   DiscoverRoute: typeof DiscoverRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  GSlugRoute: typeof GSlugRoute
   InviteSlugRoute: typeof InviteSlugRoute
   UUsernameRoute: typeof UUsernameRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -382,6 +432,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/apply': {
+      id: '/apply'
+      path: '/apply'
+      fullPath: '/apply'
+      preLoaderRoute: typeof ApplyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -426,6 +483,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCashOutRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/dev': {
+      id: '/_authenticated/dev'
+      path: '/dev'
+      fullPath: '/dev'
+      preLoaderRoute: typeof AuthenticatedDevRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dev-logs': {
       id: '/_authenticated/dev-logs'
       path: '/dev-logs'
@@ -452,6 +516,13 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/messages'
       preLoaderRoute: typeof AuthenticatedMessagesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mod': {
+      id: '/_authenticated/mod'
+      path: '/mod'
+      fullPath: '/mod'
+      preLoaderRoute: typeof AuthenticatedModRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/notifications': {
@@ -502,6 +573,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/tickets'
       preLoaderRoute: typeof AuthenticatedTicketsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/g/$slug': {
+      id: '/g/$slug'
+      path: '/g/$slug'
+      fullPath: '/g/$slug'
+      preLoaderRoute: typeof GSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/invite/$slug': {
       id: '/invite/$slug'
@@ -572,10 +650,12 @@ const AuthenticatedMessagesRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCashOutRoute: typeof AuthenticatedCashOutRoute
+  AuthenticatedDevRoute: typeof AuthenticatedDevRoute
   AuthenticatedDevLogsRoute: typeof AuthenticatedDevLogsRoute
   AuthenticatedGambleRoute: typeof AuthenticatedGambleRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRouteWithChildren
+  AuthenticatedModRoute: typeof AuthenticatedModRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedNourRoute: typeof AuthenticatedNourRoute
   AuthenticatedPremiumRoute: typeof AuthenticatedPremiumRoute
@@ -589,10 +669,12 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCashOutRoute: AuthenticatedCashOutRoute,
+  AuthenticatedDevRoute: AuthenticatedDevRoute,
   AuthenticatedDevLogsRoute: AuthenticatedDevLogsRoute,
   AuthenticatedGambleRoute: AuthenticatedGambleRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedMessagesRoute: AuthenticatedMessagesRouteWithChildren,
+  AuthenticatedModRoute: AuthenticatedModRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedNourRoute: AuthenticatedNourRoute,
   AuthenticatedPremiumRoute: AuthenticatedPremiumRoute,
@@ -611,11 +693,13 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
+  ApplyRoute: ApplyRoute,
   AuthRoute: AuthRoute,
   DiscoverRoute: DiscoverRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  GSlugRoute: GSlugRoute,
   InviteSlugRoute: InviteSlugRoute,
   UUsernameRoute: UUsernameRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

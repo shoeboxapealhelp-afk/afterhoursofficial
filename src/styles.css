@@ -305,3 +305,18 @@ html[data-accent]:not([data-accent="blue"]) {
   .arcade-button, .arcade-lights span, .arcade-reel-spinning, .arcade-win { animation: none !important; }
   .arcade-confetti { display: none; }
 }
+
+.chat-notice-progress { animation: chat-notice-progress 4s linear forwards; }
+@keyframes chat-notice-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .chat-notice-progress { animation: none; } }
+.custom-role-badge { background-size: 220% 100%; animation: custom-role-shimmer 3s linear infinite; }
+@keyframes custom-role-shimmer { 50% { filter: brightness(1.35); transform: translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) { .custom-role-badge { animation: none; } }
+.partner-neon { animation: partner-neon-glow 3s ease-in-out infinite; }
+@keyframes partner-neon-glow { 50% { box-shadow: 0 0 28px color-mix(in oklab, var(--gold) 35%, transparent), 0 0 48px color-mix(in oklab, var(--primary) 18%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .partner-neon { animation: none; } }
+[data-group-accent="pink"] { --gold: oklch(0.64 0.2 350); }
+[data-group-accent="lavender"] { --gold: oklch(0.6 0.17 295); }
+[data-group-accent="cyan"] { --gold: oklch(0.6 0.14 215); }
+[data-group-accent="coral"] { --gold: oklch(0.66 0.17 35); }
+[data-group-accent="green"] { --gold: oklch(0.6 0.15 155); }

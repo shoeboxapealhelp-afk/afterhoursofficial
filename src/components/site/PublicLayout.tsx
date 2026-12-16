@@ -37,6 +37,7 @@ export function PublicNav() {
         <div className="ml-4 hidden gap-5 sm:flex">
           <Link to="/about" className={link} activeProps={{ className: "text-foreground" }}>About</Link>
           <Link to="/discover" className={link} activeProps={{ className: "text-foreground" }}>Discover</Link>
+          <Link to="/apply" className={link} activeProps={{ className: "text-foreground" }}>Apply</Link>
         </div>
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <ThemeToggle />
@@ -55,6 +56,7 @@ export function PublicNav() {
       <div className="flex gap-5 border-t border-border px-4 py-2 sm:hidden">
         <Link to="/about" className={link}>About</Link>
         <Link to="/discover" className={link}>Discover</Link>
+        <Link to="/apply" className={link}>Apply</Link>
         {!session && <Link to="/auth" search={{ mode: "signup" }} className={link}>Create an account</Link>}
       </div>
     </header>

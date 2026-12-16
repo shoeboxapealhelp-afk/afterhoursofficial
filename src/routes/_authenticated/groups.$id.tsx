@@ -1,16 +1,18 @@
 import { PartnerMark } from "@/components/groups/PartnerMark";
-import { boostPerks } from "@/lib/boosts";
+import { boostCapacity, boostPerks } from "@/lib/boosts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy, Globe, Info, Link2, Loader2, Lock, MoreHorizontal, Rocket } from "lucide-react";
+import { ArrowLeft, Copy, Globe, Info, Link2, Loader2, Lock, Minus, MoreHorizontal, Plus, Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ChatView } from "@/components/chat/ChatView";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -18,6 +20,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useIsPremium } from "@/lib/auth";
 import { GroupSettingsDialog } from "@/components/groups/GroupSettingsDialog";
 import { VoiceRoom } from "@/components/groups/VoiceRoom";
+import { GroupIcon, useGroupAssets } from "@/hooks/use-group-assets";
+import { roleColorClass, useGroupCustomRoles } from "@/hooks/use-group-custom-roles";
 import { errMsg, GROUP_COLS, PROFILE_COLS, type Group, type PublicProfile } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated/groups/$id")({
@@ -72,6 +76,7 @@ function GroupPage() {
   const [busy, setBusy] = useState(false);
   const [joinErr, setJoinErr] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const assets = useGroupAssets(id, q.data?.group.icon_path ?? null, q.data?.group.banner_path ?? null, q.data?.group.boost_count ?? 0);
 
   const refresh = () => { qc.invalidateQueries({ queryKey: ["group", id] }); qc.invalidateQueries({ queryKey: ["my-groups"] }); };
 
@@ -113,12 +118,14 @@ function GroupPage() {
   return (
     <div className="flex min-h-0 flex-1 md:h-[calc(100vh-4rem)]">
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b bg-surface-1 px-4 py-4 sm:px-6">
+        <header data-group-accent={g.accent_color} className={`relative isolate flex items-center gap-3 overflow-hidden border-b bg-surface-1 px-4 py-4 sm:px-6 ${g.boost_count >= 2 ? "bg-linear-to-r from-gold-soft via-surface-1 to-background" : ""}`}>
+          {assets.data?.banner && <img src={assets.data.banner} alt="" className="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover opacity-25" />}
           <Button asChild variant="ghost" size="icon"><Link to="/groups" aria-label="Back to groups"><ArrowLeft /></Link></Button>
+          <GroupIcon url={assets.data?.icon} name={g.name} className="size-11" />
           <div className="min-w-0 flex-1">
             <h1 className="flex items-center gap-2 truncate font-display text-xl sm:text-2xl">
               {g.visibility === "private" ? <Lock className="size-3.5 shrink-0 text-gold" aria-label="Private room" /> : <Globe className="size-3.5 shrink-0 text-gold" aria-label="Public room" />}
-              <span className="truncate">{g.name}</span><PartnerMark partnered={g.partnered} />
+              <span className="truncate">{g.name}</span>{g.badge_tag && <span className="shrink-0 rounded-full border border-gold/40 bg-gold-soft px-2 py-0.5 text-[10px] font-semibold text-gold">{g.badge_tag}</span>}<PartnerMark partnered={g.partnered} />
             </h1>
             {myRole && <Button variant="ghost" size="sm" className="h-auto max-w-full justify-start px-0 text-xs text-muted-foreground" title="Copy group ID" onClick={() => { void navigator.clipboard.writeText(g.custom_id).then(() => toast.success("Group ID copied"), () => toast.error("Could not copy group ID")); }}><span className="truncate">#{g.custom_id}</span></Button>}
             <p className="text-xs text-muted-foreground">{members.length} {members.length === 1 ? "member" : "members"} · <span className="capitalize">{g.category}</span></p>
@@ -133,7 +140,7 @@ function GroupPage() {
         </header>
         {myRole && <VoiceRoom groupId={g.id} uid={uid} boostCount={g.boost_count} autoJoin={!!voice} />}
         {myRole ? (
-          <ChatView kind="group" id={id} uid={uid} boostCount={g.boost_count} />
+          <ChatView kind="group" id={id} uid={uid} boostCount={g.boost_count} canManage={myRole === "owner" || myRole === "moderator"} />
         ) : (
           <div className="grid flex-1 place-items-center p-6">
             <form onSubmit={join} className="surface-card w-full max-w-sm space-y-4 p-6 text-center">
@@ -171,57 +178,95 @@ function GroupPage() {
 function BoostSection({ g, myRole, uid, onChanged }: { g: Group; myRole: string | null; uid: string; onChanged: () => void }) {
   const { data: premium } = useIsPremium(uid);
   const [busy, setBusy] = useState(false);
+  const [boostOpen, setBoostOpen] = useState(false);
+  const [quantity, setQuantity] = useState(1);
   const boosts = useQuery({
     queryKey: ["my-boosts", uid],
     queryFn: async () => {
-      const { data } = await supabase.from("group_boosts").select("group_id").eq("user_id", uid);
+      const { data, error } = await supabase.from("group_boosts").select("group_id,quantity").eq("user_id", uid);
+      if (error) throw error;
       return data ?? [];
     },
   });
+  const allowance = useQuery({
+    queryKey: ["my-boost-allowance", uid],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("user_boost_allowances").select("extra_boosts").eq("user_id", uid).maybeSingle();
+      if (error) throw error;
+      return data?.extra_boosts ?? 0;
+    },
+  });
   const mine = boosts.data ?? [];
-  const boosted = mine.some((b) => b.group_id === g.id);
+  const allocatedHere = mine.find((boost) => boost.group_id === g.id)?.quantity ?? 0;
+  const used = mine.reduce((sum, boost) => sum + boost.quantity, 0);
+  const capacity = boostCapacity(!!premium, allowance.data ?? 0);
+  const remaining = Math.max(0, capacity - used);
   const count = g.boost_count ?? 0;
   const perks = boostPerks(count);
 
-  const act = async (fn: "boost_group" | "unboost_group") => {
+  const removeOne = async () => {
     if (busy) return;
     setBusy(true);
-    const { error } = await supabase.rpc(fn, { _gid: g.id });
+    const { error } = await supabase.rpc("unboost_group", { _gid: g.id });
     setBusy(false);
     if (error) { toast.error(errMsg(error)); return; }
-    toast.success(fn === "boost_group" ? `You boosted ${g.name}` : "Boost removed");
-    boosts.refetch();
+    toast.success("One boost removed");
+    await boosts.refetch();
     onChanged();
+  };
+  const applyBoosts = async () => {
+    if (busy) return;
+    const amount = Math.min(Math.max(1, Math.floor(quantity)), remaining);
+    if (!amount || amount > remaining) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("boost_group_quantity", { _gid: g.id, _quantity: amount });
+    setBusy(false);
+    if (error) { toast.error(errMsg(error)); return; }
+    toast.success(`${amount} ${amount === 1 ? "boost" : "boosts"} added to ${g.name}`);
+    setBoostOpen(false);
+    setQuantity(1);
+    await boosts.refetch();
+    onChanged();
+  };
+  const openPicker = () => {
+    setQuantity(Math.min(1, remaining));
+    setBoostOpen(true);
   };
 
   return (
-    <section className="space-y-2 rounded-lg border p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 text-sm font-medium"><Rocket className="size-4 text-gold" aria-hidden /> Boosts ({count})</h3>
-
+    <section className="space-y-3 rounded-lg border p-4">
+      <h3 className="flex items-center gap-1.5 text-sm font-medium"><Rocket className="size-4 text-gold" aria-hidden /> Boosts ({count})</h3>
+      <div className="space-y-1.5 text-xs text-muted-foreground">
+        <p><span className="font-semibold text-foreground">Tier 1</span> · Vanity link, 20 pins and a custom group tag.</p>
+        <p><span className="font-semibold text-foreground">Tier 2</span> · Background, accent color and gradient banners.</p>
+        <p><span className="font-semibold text-foreground">Tier 3</span> · Entry/exit sounds and 128kbps voice.</p>
+        <p><span className="font-semibold text-foreground">Tiers 5 / 8 / 10</span> · Animated identity · custom roles · voice soundboard.</p>
+        <p>Partnership eligibility uses more than 3 different boosters, not total boost units.</p>
       </div>
-      <div className="space-y-2 text-xs text-muted-foreground"><p><span className="font-semibold text-foreground">Booster perks</span> · Profile badge and exclusive emojis in this group.</p><p><span className="font-semibold text-foreground">Group perks</span> · Background {perks.background ? "unlocked" : "at 2 boosts"}; call sounds {perks.sound ? "unlocked" : "at 3 boosts"}.</p><p><span className="font-semibold text-foreground">Owner perks</span> · Custom invite {perks.invite ? "unlocked" : "at 1 boost"}; partner requests at 4 distinct boosters.</p></div>
-      {myRole && (
-        premium || boosted ? (
-          boosted ? (
-            <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={() => act("unboost_group")}>
-              {busy && <Loader2 className="animate-spin" />} Remove boost
-            </Button>
-          ) : (
-            <Button size="sm" variant="gold" className="w-full" disabled={busy || mine.length >= 2} onClick={() => act("boost_group")}>
-              {busy && <Loader2 className="animate-spin" />} Boost this room{mine.length >= 2 ? " (2 boosts used)" : ` (${2 - mine.length} left)`}
-            </Button>
-          )
-        ) : (
-          <p className="text-xs text-muted-foreground">Boosting is a Synth Premium perk — premium members get 2 boosts.</p>
-        )
-      )}
+      {myRole && (capacity > 0 || allocatedHere > 0) ? (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">You have {remaining} of {capacity} boosts available{allocatedHere ? ` · ${allocatedHere} applied here` : ""}.</p>
+          <Button size="sm" variant="gold" className="w-full" disabled={busy || remaining < 1 || boosts.isError || allowance.isError} onClick={openPicker}><Plus />Add boosts</Button>
+          {allocatedHere > 0 && <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={removeOne}>{busy ? <Loader2 className="animate-spin" /> : <Minus />}Remove one boost</Button>}
+          {(boosts.isError || allowance.isError) && <p role="alert" className="text-xs text-destructive">Couldn't load your boost allowance.</p>}
+        </div>
+      ) : myRole && <p className="text-xs text-muted-foreground">Boosting is a Synth Premium perk. Premium includes 2 boosts; staff can grant extra allowances.</p>}
+      <Dialog open={boostOpen} onOpenChange={(open) => { if (!busy) setBoostOpen(open); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Boost {g.name}</DialogTitle><DialogDescription>Apply several boosts at once. You can keep adding to this room while your account has boosts available.</DialogDescription></DialogHeader>
+          <div className="grid grid-cols-2 gap-2">{[1, 3, 5].map((amount) => <Button key={amount} type="button" variant={quantity === amount ? "gold" : "outline"} disabled={amount > remaining} onClick={() => setQuantity(amount)}>+{amount}</Button>)}<Button type="button" variant={quantity === remaining ? "gold" : "outline"} onClick={() => setQuantity(remaining)}>Boost all ({remaining})</Button></div>
+          <Label htmlFor="boost-quantity">Number of boosts</Label>
+          <Input id="boost-quantity" type="number" min={1} max={remaining} value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} />
+          <Button variant="gold" className="w-full" disabled={busy || quantity < 1 || quantity > remaining || !Number.isFinite(quantity)} onClick={applyBoosts}>{busy ? <Loader2 className="animate-spin" /> : <Rocket />}{busy ? "Applying…" : `Apply ${quantity} ${quantity === 1 ? "boost" : "boosts"}`}</Button>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
 
 function GroupDetails({ hasPassword, g, members, myRole, uid, onChanged, onLeave }: { hasPassword: boolean; g: Group; members: Member[]; myRole: string | null; uid: string; onChanged: () => void; onLeave: () => void }) {
   const canManage = myRole === "owner" || myRole === "moderator";
+  const customRoles = useGroupCustomRoles(g.id, g.boost_count >= 8);
   const [action, setAction] = useState<{ m: Member; act: "kick" | "ban" | "promote" | "demote" } | null>(null);
   const [reason, setReason] = useState("");
   const bans = useQuery({
@@ -273,7 +318,9 @@ function GroupDetails({ hasPassword, g, members, myRole, uid, onChanged, onLeave
                     <span className="min-w-0"><span className="block truncate text-sm">{m.profile.display_name}</span><span className="block truncate text-xs text-muted-foreground">@{m.profile.username}</span></span>
                   </Link>
                 ) : <span className="flex-1 text-sm text-muted-foreground">Unknown user</span>}
+                {customRoles.data?.byUser[m.user_id] && <span className={`custom-role-badge rounded-full border px-1.5 py-0.5 text-[9px] ${roleColorClass(customRoles.data.byUser[m.user_id]!.color)}`}>{customRoles.data.byUser[m.user_id]!.name}</span>}
                 {m.role !== "member" && <span className="rounded bg-gold-soft px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-gold">{m.role}</span>}
+                {myRole === "owner" && g.boost_count >= 8 && <Select value={customRoles.data?.byUser[m.user_id]?.id ?? "none"} onValueChange={async (value) => { const { error } = await supabase.rpc("assign_group_custom_role", { _gid: g.id, _member: m.user_id, _role: value === "none" ? null! : value }); if (error) toast.error(error.message); else { toast.success("Custom role updated"); await customRoles.refetch(); } }}><SelectTrigger className="h-8 w-28 text-xs" aria-label={`Custom role for ${m.profile?.display_name ?? "member"}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No custom role</SelectItem>{customRoles.data?.roles.map((role) => <SelectItem key={role.id} value={role.id}>{role.name}</SelectItem>)}</SelectContent></Select>}
                 {canAct && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label={`Manage ${m.profile?.username ?? "member"}`}><MoreHorizontal className="size-4" /></Button></DropdownMenuTrigger>
