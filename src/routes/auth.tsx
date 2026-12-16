@@ -35,7 +35,6 @@ export const Route = createFileRoute("/auth")({
 });
 
 const USERNAME_RE = /^[A-Za-z0-9_]{3,24}$/;
-export const SIGNUP_PROFILE_KEY = "ah-signup-profile";
 
 function GoogleMark() {
   return (
