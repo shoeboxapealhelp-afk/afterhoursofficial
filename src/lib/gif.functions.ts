@@ -13,7 +13,7 @@ export const searchGifs = createServerFn({ method: "POST" })
     const key = process.env["GIPHY_API_KEY"];
     if (!key) return { configured: false, results: [] };
     const base = data.q.trim() ? "https://api.giphy.com/v1/gifs/search" : "https://api.giphy.com/v1/gifs/trending";
-    const url = `${base}?api_key=${encodeURIComponent(key)}&limit=24&rating=pg-13${data.q.trim() ? `&q=${encodeURIComponent(data.q.trim())}` : ""}`;
+    const url = `${base}?api_key=${encodeURIComponent(key)}&limit=24&rating=g${data.q.trim() ? `&q=${encodeURIComponent(data.q.trim())}` : ""}`;
     try {
       const res = await fetch(url);
       if (!res.ok) return { configured: true, results: [], error: "The GIF service is unavailable right now." };

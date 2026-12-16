@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { searchGifs } from "@/lib/gif.functions";
 
 export function GifPicker({ onPick }: { onPick: (url: string) => void }) {
@@ -12,7 +13,11 @@ export function GifPicker({ onPick }: { onPick: (url: string) => void }) {
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const fn = useServerFn(searchGifs);
-  const { data, isLoading, isError } = useQuery({
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setTerm(q.trim()), 300);
+    return () => window.clearTimeout(timeout);
+  }, [q]);
+  const { data, isLoading, isFetching, isError } = useQuery({
     queryKey: ["gifs", term],
     enabled: open,
     staleTime: 60_000,
@@ -27,12 +32,12 @@ export function GifPicker({ onPick }: { onPick: (url: string) => void }) {
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-3" align="start" side="top">
-        <form onSubmit={(e) => { e.preventDefault(); setTerm(q); }} className="mb-2">
+        <div className="mb-2">
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search GIFs" aria-label="Search GIFs" />
-        </form>
+        </div>
         <div className="h-64 overflow-y-auto">
-          {isLoading ? (
-            <div className="grid h-full place-items-center"><Loader2 className="animate-spin text-gold" aria-label="Loading GIFs" /></div>
+          {isLoading || (isFetching && !data) ? (
+            <div className="grid grid-cols-2 gap-2" aria-label="Loading GIFs">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="h-24" />)}</div>
           ) : isError ? (
             <p className="p-2 text-sm text-muted-foreground">Couldn't load GIFs. Try again in a moment.</p>
           ) : data && !data.configured ? (

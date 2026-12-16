@@ -30,9 +30,10 @@ export const sendChatMessage = createServerFn({ method: "POST" })
       _kind: data.kind,
       _destination: data.id,
       _body: data.body,
-      _gif_url: data.gifUrl,
+      // The SQL function accepts null; its generated input type is narrower.
+      _gif_url: data.gifUrl!,
       _paths: [],
-      _reply_to: data.replyTo,
+      _reply_to: data.replyTo ?? undefined,
     });
     if (error) throw new Error(error.message);
     return id;
@@ -60,9 +61,9 @@ export const sendChatImages = createServerFn({ method: "POST" })
       _kind: data.kind,
       _destination: data.id,
       _body: data.body,
-      _gif_url: null,
+      _gif_url: null!,
       _paths: data.paths,
-      _reply_to: data.replyTo ?? null,
+      _reply_to: data.replyTo ?? undefined,
     });
     if (error) throw new Error(error.message);
     return id;
