@@ -16,11 +16,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { lovable } from "@/integrations/lovable-client";
 
 const getClientSessionFn = createServerFn({ method: "GET" }).handler(async () => {
-  const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
   const { lovable: lovableServer } = await import("@/integrations/lovable.server");
   setResponseHeader("Cache-Control", "private, no-store");
-  const request = getRequest();
-  return request ? lovableServer.auth.getClientSession({ request }) : null;
+  return lovableServer.auth.getClientSession({ request: getRequest() });
 });
 
 function NotFoundComponent() {
