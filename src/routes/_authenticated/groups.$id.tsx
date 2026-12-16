@@ -3,7 +3,7 @@ import { boostPerks } from "@/lib/boosts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy, Globe, Info, Link2, Loader2, Lock, MoreHorizontal, Rocket } from "lucide-react";
+import { ArrowLeft, Copy, Globe, Info, Link2, Loader2, Lock, Minus, MoreHorizontal, Plus, Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ChatView } from "@/components/chat/ChatView";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -171,51 +172,88 @@ function GroupPage() {
 function BoostSection({ g, myRole, uid, onChanged }: { g: Group; myRole: string | null; uid: string; onChanged: () => void }) {
   const { data: premium } = useIsPremium(uid);
   const [busy, setBusy] = useState(false);
+  const [boostOpen, setBoostOpen] = useState(false);
+  const [quantity, setQuantity] = useState(1);
   const boosts = useQuery({
     queryKey: ["my-boosts", uid],
     queryFn: async () => {
-      const { data } = await supabase.from("group_boosts").select("group_id").eq("user_id", uid);
+      const { data, error } = await supabase.from("group_boosts").select("group_id,quantity").eq("user_id", uid);
+      if (error) throw error;
       return data ?? [];
     },
   });
+  const allowance = useQuery({
+    queryKey: ["my-boost-allowance", uid],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("user_boost_allowances").select("extra_boosts").eq("user_id", uid).maybeSingle();
+      if (error) throw error;
+      return data?.extra_boosts ?? 0;
+    },
+  });
   const mine = boosts.data ?? [];
-  const boosted = mine.some((b) => b.group_id === g.id);
+  const allocatedHere = mine.find((boost) => boost.group_id === g.id)?.quantity ?? 0;
+  const used = mine.reduce((sum, boost) => sum + boost.quantity, 0);
+  const capacity = (premium ? 2 : 0) + (allowance.data ?? 0);
+  const remaining = Math.max(0, capacity - used);
   const count = g.boost_count ?? 0;
   const perks = boostPerks(count);
 
-  const act = async (fn: "boost_group" | "unboost_group") => {
+  const removeOne = async () => {
     if (busy) return;
     setBusy(true);
-    const { error } = await supabase.rpc(fn, { _gid: g.id });
+    const { error } = await supabase.rpc("unboost_group", { _gid: g.id });
     setBusy(false);
     if (error) { toast.error(errMsg(error)); return; }
-    toast.success(fn === "boost_group" ? `You boosted ${g.name}` : "Boost removed");
-    boosts.refetch();
+    toast.success("One boost removed");
+    await boosts.refetch();
     onChanged();
+  };
+  const applyBoosts = async () => {
+    if (busy) return;
+    const amount = Math.min(Math.max(1, Math.floor(quantity)), remaining);
+    if (!amount || amount > remaining) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("boost_group_quantity", { _gid: g.id, _quantity: amount });
+    setBusy(false);
+    if (error) { toast.error(errMsg(error)); return; }
+    toast.success(`${amount} ${amount === 1 ? "boost" : "boosts"} added to ${g.name}`);
+    setBoostOpen(false);
+    setQuantity(1);
+    await boosts.refetch();
+    onChanged();
+  };
+  const openPicker = () => {
+    setQuantity(Math.min(1, remaining));
+    setBoostOpen(true);
   };
 
   return (
-    <section className="space-y-2 rounded-lg border p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="flex items-center gap-1.5 text-sm font-medium"><Rocket className="size-4 text-gold" aria-hidden /> Boosts ({count})</h3>
-
+    <section className="space-y-3 rounded-lg border p-4">
+      <h3 className="flex items-center gap-1.5 text-sm font-medium"><Rocket className="size-4 text-gold" aria-hidden /> Boosts ({count})</h3>
+      <div className="space-y-1.5 text-xs text-muted-foreground">
+        <p><span className="font-semibold text-foreground">Tier 1</span> · Vanity link, 20 pins and a custom group tag.</p>
+        <p><span className="font-semibold text-foreground">Tier 2</span> · Background, accent color and gradient banners.</p>
+        <p><span className="font-semibold text-foreground">Tier 3</span> · Entry/exit sounds and 128kbps voice.</p>
+        <p><span className="font-semibold text-foreground">Tiers 5 / 8 / 10</span> · Animated identity · custom roles · voice soundboard.</p>
+        <p>Partnership eligibility uses more than 3 different boosters, not total boost units.</p>
       </div>
-      <div className="space-y-2 text-xs text-muted-foreground"><p><span className="font-semibold text-foreground">Booster perks</span> · Profile badge and exclusive emojis in this group.</p><p><span className="font-semibold text-foreground">Group perks</span> · Background {perks.background ? "unlocked" : "at 2 boosts"}; call sounds {perks.sound ? "unlocked" : "at 3 boosts"}.</p><p><span className="font-semibold text-foreground">Owner perks</span> · Custom invite {perks.invite ? "unlocked" : "at 1 boost"}; partner requests at 4 distinct boosters.</p></div>
-      {myRole && (
-        premium || boosted ? (
-          boosted ? (
-            <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={() => act("unboost_group")}>
-              {busy && <Loader2 className="animate-spin" />} Remove boost
-            </Button>
-          ) : (
-            <Button size="sm" variant="gold" className="w-full" disabled={busy || mine.length >= 2} onClick={() => act("boost_group")}>
-              {busy && <Loader2 className="animate-spin" />} Boost this room{mine.length >= 2 ? " (2 boosts used)" : ` (${2 - mine.length} left)`}
-            </Button>
-          )
-        ) : (
-          <p className="text-xs text-muted-foreground">Boosting is a Synth Premium perk — premium members get 2 boosts.</p>
-        )
-      )}
+      {myRole && (capacity > 0 || allocatedHere > 0) ? (
+        <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">You have {remaining} of {capacity} boosts available{allocatedHere ? ` · ${allocatedHere} applied here` : ""}.</p>
+          <Button size="sm" variant="gold" className="w-full" disabled={busy || remaining < 1 || boosts.isError || allowance.isError} onClick={openPicker}><Plus />Add boosts</Button>
+          {allocatedHere > 0 && <Button size="sm" variant="outline" className="w-full" disabled={busy} onClick={removeOne}>{busy ? <Loader2 className="animate-spin" /> : <Minus />}Remove one boost</Button>}
+          {(boosts.isError || allowance.isError) && <p role="alert" className="text-xs text-destructive">Couldn't load your boost allowance.</p>}
+        </div>
+      ) : myRole && <p className="text-xs text-muted-foreground">Boosting is a Synth Premium perk. Premium includes 2 boosts; staff can grant extra allowances.</p>}
+      <Dialog open={boostOpen} onOpenChange={(open) => { if (!busy) setBoostOpen(open); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Boost {g.name}</DialogTitle><DialogDescription>Apply several boosts at once. You can keep adding to this room while your account has boosts available.</DialogDescription></DialogHeader>
+          <div className="grid grid-cols-2 gap-2">{[1, 3, 5].map((amount) => <Button key={amount} type="button" variant={quantity === amount ? "gold" : "outline"} disabled={amount > remaining} onClick={() => setQuantity(amount)}>+{amount}</Button>)}<Button type="button" variant={quantity === remaining ? "gold" : "outline"} onClick={() => setQuantity(remaining)}>Boost all ({remaining})</Button></div>
+          <Label htmlFor="boost-quantity">Number of boosts</Label>
+          <Input id="boost-quantity" type="number" min={1} max={remaining} value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} />
+          <Button variant="gold" className="w-full" disabled={busy || quantity < 1 || quantity > remaining || !Number.isFinite(quantity)} onClick={applyBoosts}>{busy ? <Loader2 className="animate-spin" /> : <Rocket />}{busy ? "Applying…" : `Apply ${quantity} ${quantity === 1 ? "boost" : "boosts"}`}</Button>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
