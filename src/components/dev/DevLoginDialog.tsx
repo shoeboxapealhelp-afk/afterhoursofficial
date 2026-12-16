@@ -11,6 +11,8 @@ import { errMsg } from "@/lib/data";
 
 export function DevLoginDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { start, active } = useDevSession();
+  const login = useServerFn(devLogin);
+  const loginMutation = useMutation({ mutationFn: login });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);

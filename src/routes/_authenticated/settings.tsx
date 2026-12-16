@@ -45,6 +45,7 @@ function Settings() {
   const { data: premium } = useIsPremium(me?.id);
   const router = useRouter();
   const qc = useQueryClient();
+  const [devOpen, setDevOpen] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
   const mod = useQuery({
     queryKey: ["my-moderation", me?.id],
