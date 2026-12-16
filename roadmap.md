@@ -5,5 +5,5 @@
 - [x] Recreate the database, storage buckets, access policies and realtime subscriptions.
 - [x] Run source tests, build checks and desktop/phone browser verification, including data, AI, voice and avatar flows.
 - [ ] Existing users, application records and uploaded files await source exports.
-- [ ] Live GIF search awaits the existing GIPHY credential.
+- [x] Live GIF search and GIF sending verified with the existing GIPHY credential.
 - [ ] The first real administrator awaits the user's first app sign-in and an admin-role grant.
