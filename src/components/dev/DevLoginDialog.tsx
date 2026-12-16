@@ -55,7 +55,7 @@ export function DevLoginDialog({ open, onOpenChange }: { open: boolean; onOpenCh
                 setBusy(true);
                 setError(null);
                 try {
-                  const result = await devLogin({ data: {} });
+                  const result = await loginMutation.mutateAsync({ data: {} });
                   if (!result.ok) {
                     setError(result.error);
                     return;
