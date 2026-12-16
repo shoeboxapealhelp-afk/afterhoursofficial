@@ -48,6 +48,17 @@ export function ProfileEditor({ profile, submitLabel, onSaved, extra, completeOn
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!completeOnboarding) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(SIGNUP_PROFILE_KEY) ?? "null") as { username?: string; displayName?: string } | null;
+      if (saved?.username && /^[A-Za-z0-9_]{3,24}$/.test(saved.username)) setUsername(saved.username);
+      if (saved?.displayName?.trim()) setDisplayName(saved.displayName.slice(0, 40));
+    } catch {
+      // Ignore unavailable storage or malformed pre-fill and keep the generated values.
+    }
+  }, [completeOnboarding]);
+
   async function upload(file: File) {
     setError(null);
     if (!TYPES.includes(file.type)) return setError("Use a JPG, PNG, WebP or GIF image.");

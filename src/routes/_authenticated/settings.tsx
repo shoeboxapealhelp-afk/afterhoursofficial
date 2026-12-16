@@ -115,14 +115,11 @@ function Settings() {
           <div><dt className="text-muted-foreground">Username</dt><dd className="break-all">@{me.username} <UsernameRequestDialog uid={me.id} current={me.username} /></dd></div>
         </dl>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button variant="quiet" disabled={resetBusy} onClick={async () => {
-            if (!session?.user.email) return;
-            setResetBusy(true);
-            const { error } = await supabase.auth.resetPasswordForEmail(session.user.email, { redirectTo: `${window.location.origin}/reset-password` });
-            setResetBusy(false);
-            if (error) toast.error(errMsg(error)); else toast.success("We emailed you a link to change your password.");
+          <Button variant="quiet" onClick={() => {
+            const { error } = lovable.auth.openAccount({ locale: "en" });
+            if (error) toast.error(error.message);
           }}>
-            {resetBusy && <Loader2 className="animate-spin" />} Change password
+            Manage account
           </Button>
           <Button asChild variant="quiet"><Link to="/u/$username" params={{ username: me.username }}>View my profile</Link></Button>
           <Button variant="outline" onClick={() => signOut(navigate, qc)}><LogOut />Sign out</Button>

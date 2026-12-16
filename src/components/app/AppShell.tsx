@@ -83,7 +83,7 @@ export function AppShell({ children, fullHeight }: { children: ReactNode; fullHe
   const { session } = useAuth();
   const uid = session?.user.id;
   const { data: me } = useMyProfile();
-  const navigate = useNavigate();
+  const router = useRouter();
   const qc = useQueryClient();
   const { pathname } = useLocation();
   const { data: unread = 0 } = useUnreadNotifications(uid);
