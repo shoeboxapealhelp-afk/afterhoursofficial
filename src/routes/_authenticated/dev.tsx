@@ -23,5 +23,5 @@ function DevRoute() {
   const { active } = useDevSession();
   const [open, setOpen] = useState(true);
   if (active) return <DevWorkspace />;
-  return <div className="grid min-h-[calc(100vh-4rem)] place-items-center p-8 text-center"><div><ShieldCheck className="mx-auto size-10 text-gold" /><h1 className="mt-3 font-display text-3xl">Root administrator access</h1><p className="mt-2 text-muted-foreground">Only the provisioned AdministratorRupert account can open this workspace.</p><Button className="mt-5" onClick={() => setOpen(true)}>Authenticate</Button></div><DevLoginDialog open={open} onOpenChange={setOpen} /></div>;
+  return <div className="grid min-h-[calc(100vh-4rem)] place-items-center p-8 text-center"><div><ShieldCheck className="mx-auto size-10 text-gold" /><h1 className="mt-3 font-display text-3xl">Root administrator access</h1><p className="mt-2 text-muted-foreground">Only the provisioned root administrator account can open this workspace.</p><Button className="mt-5" onClick={() => setOpen(true)}>Authenticate</Button></div><DevLoginDialog open={open} onOpenChange={setOpen} /></div>;
 }
