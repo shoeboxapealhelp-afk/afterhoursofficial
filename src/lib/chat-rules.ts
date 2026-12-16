@@ -8,7 +8,7 @@ export function validateChatImage(file: { size: number; type: string }) {
 
 export function coinGiftError(amount: number | null, balance: number) {
   if (!amount || !Number.isSafeInteger(amount) || amount < 1) return "Enter a whole-coin amount like 500m";
-  if (amount > balance) return "Not enough website coins";
+  if (amount > balance) return "Not enough AfterHours gamble coins";
   return null;
 }
 

@@ -5,7 +5,7 @@ import { parseBet } from "@/lib/gamble/chips";
 describe("chat coin transfers", () => {
   it("parses an exact 500M coin gift", () => expect(parseBet("500m")).toBe(500_000_000));
   it("rejects gifts above the sender balance", () => {
-    expect(coinGiftError(500_000_001, 500_000_000)).toBe("Not enough website coins");
+    expect(coinGiftError(500_000_001, 500_000_000)).toBe("Not enough AfterHours gamble coins");
     expect(coinGiftError(500_000_000, 500_000_000)).toBeNull();
   });
   it("allows only another person to accept an unclaimed gift", () => {

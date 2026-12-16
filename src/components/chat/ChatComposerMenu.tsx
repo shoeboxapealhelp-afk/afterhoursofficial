@@ -145,11 +145,11 @@ export function ChatComposerMenu({ kind, id, uid, onSent }: { kind: "dm" | "grou
             <DialogDescription>The amount leaves your balance now. The first other person in this {kind === "dm" ? "conversation" : "group"} to accept gets the exact amount for arcade play.</DialogDescription>
           </DialogHeader>
           <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); coinMutation.mutate(); }}>
-            <p className="rounded-lg bg-gold-soft p-3 text-sm font-medium">Available: {balance.isPending ? "…" : formatChips(Number(balance.data ?? 0))} website coins</p>
+            <p className="rounded-lg bg-gold-soft p-3 text-sm font-medium">Available: {balance.isPending ? "…" : formatChips(Number(balance.data ?? 0))} AfterHours gamble coins</p>
             {balance.isError && <p role="alert" className="text-sm text-destructive">{balance.error.message}</p>}
             <div className="space-y-2"><Label htmlFor="chat-coin-amount">Amount</Label><Input id="chat-coin-amount" value={amountText} onChange={(event) => setAmountText(event.target.value)} placeholder="500m" autoComplete="off" /></div>
             {amountText && amountError && <p role="alert" className="text-sm text-destructive">{amountError}</p>}
-            <p className="text-xs text-muted-foreground">Play money only. Not connected to Donut SMP money and not real cash.</p>
+            <p className="text-xs text-muted-foreground">AfterHours play money only. No external balance and not real cash.</p>
             <Button type="submit" disabled={Boolean(amountError) || coinMutation.isPending || balance.isPending || balance.isError}>{coinMutation.isPending ? <Loader2 className="animate-spin" /> : <Coins />}{coinMutation.isPending ? "Sending…" : "Send coin gift"}</Button>
           </form>
         </DialogContent>

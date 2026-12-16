@@ -47,7 +47,7 @@ export function TicketLauncher({ kind, label, disabled = false, disabledReason =
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{KIND_LABEL[kind]}</DialogTitle>
-            <DialogDescription>{kind === "chips" ? "Request free website-only play coins. Use your AfterHours username; no Minecraft IGN, Donut SMP money or real payment is involved." : "Open a private room with AfterHours Moderation. Chat and attach pictures after opening your ticket."}</DialogDescription>
+            <DialogDescription>{kind === "chips" ? "Request free AfterHours gamble coins. Use your AfterHours username; no external currency or real payment is involved." : "Open a private room with AfterHours Moderation. Chat and attach pictures after opening your ticket."}</DialogDescription>
           </DialogHeader>
           <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); mutation.mutate({ data: { kind, amount: kind === "chips" ? amount : 0, ign: kind === "chips" ? username : "", subject } }); }}>
             {kind === "chips" && <>
@@ -55,7 +55,7 @@ export function TicketLauncher({ kind, label, disabled = false, disabledReason =
                 {CHIP_TIERS.map((tier) => <Button key={tier} type="button" variant={amount === tier ? "default" : "outline"} aria-pressed={amount === tier} onClick={() => setAmount(tier)}>{formatChips(tier)} coins</Button>)}
               </div>
               <div className="space-y-2"><Label htmlFor="website-username">Your website username</Label><Input id="website-username" value={username} onChange={(event) => setUsername(event.target.value)} minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" autoComplete="username" required /></div>
-              <p className="rounded-lg bg-gold-soft p-3 text-sm font-medium">This is only a request for website play coins. It does not connect to Donut SMP or any external balance.</p>
+              <p className="rounded-lg bg-gold-soft p-3 text-sm font-medium">This is only a request for AfterHours gamble coins. It does not connect to any external balance.</p>
             </>}
             <div className="space-y-2"><Label htmlFor={`ticket-subject-${kind}`}>Ticket subject</Label><Input id={`ticket-subject-${kind}`} value={subject} onChange={(event) => setSubject(event.target.value)} minLength={3} maxLength={200} required /></div>
             <Button type="submit" disabled={mutation.isPending}>{mutation.isPending ? "Opening…" : "Open ticket"}</Button>
