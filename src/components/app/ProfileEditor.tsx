@@ -92,7 +92,10 @@ export function ProfileEditor({ profile, submitLabel, onSaved, extra, completeOn
           .eq("id", profile.id);
         if (saveError) throw saveError;
       }
-      if (profile.avatar_path && profile.avatar_path !== avatarPath) supabase.storage.from("avatars").remove([profile.avatar_path]);
+      if (profile.avatar_path && profile.avatar_path !== avatarPath) {
+        const { error: removeError } = await supabase.storage.from("avatars").remove([profile.avatar_path]);
+        if (removeError) toast.error("Profile saved, but the previous photo could not be removed.");
+      }
       await qc.invalidateQueries({ queryKey: ["profile"] });
       qc.invalidateQueries({ queryKey: ["profiles"] });
       toast.success("Profile saved");
