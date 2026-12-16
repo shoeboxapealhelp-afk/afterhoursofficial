@@ -18,7 +18,9 @@ import { lovable } from "@/integrations/lovable-client";
 const getClientSessionFn = createServerFn({ method: "GET" }).handler(async () => {
   const { lovable: lovableServer } = await import("@/integrations/lovable.server");
   setResponseHeader("Cache-Control", "private, no-store");
-  return lovableServer.auth.getClientSession({ request: getRequest() });
+  const request = getRequest();
+  if (!request) return null;
+  return lovableServer.auth.getClientSession({ request });
 });
 
 function NotFoundComponent() {
