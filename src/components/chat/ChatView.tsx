@@ -232,7 +232,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
                 const grouped = previousMessage && previousMessage.sender_id === message.sender_id && new Date(message.created_at).getTime() - new Date(previousMessage.created_at).getTime() < 5 * 60_000 && !message.reply_to_message_id && !message.forwarded_from_author;
                 const profile = profiles?.[message.sender_id];
                 const replyTo = message.reply_to_message_id ? replyLookup.get(message.reply_to_message_id) : undefined;
-                return <Bubble key={message.id} message={message} mine={message.sender_id === uid} grouped={!!grouped} showName={kind === "group"} profile={profile} replyTo={replyTo} replyProfile={replyTo ? profiles?.[replyTo.sender_id] : undefined} kind={kind} chatId={id} uid={uid} highlighted={highlighted === message.id} onReply={() => startReply(message)} onJump={jumpToMessage} onSent={refreshMessages} />;
+                return <Bubble key={message.id} message={message} mine={message.sender_id === uid} grouped={!!grouped} showName={kind === "group"} profile={profile} claimerProfile={message.coin_claimed_by ? profiles?.[message.coin_claimed_by] : undefined} replyTo={replyTo} replyProfile={replyTo ? profiles?.[replyTo.sender_id] : undefined} kind={kind} chatId={id} uid={uid} highlighted={highlighted === message.id} onReply={() => startReply(message)} onJump={jumpToMessage} onSent={refreshMessages} />;
               })}
               {pending.map((item) => (
                 <li key={item.tempId} className="flex flex-col items-end">
@@ -279,7 +279,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
   );
 }
 
-function Bubble({ message: m, mine, grouped, showName, profile, replyTo, replyProfile, kind, chatId, uid, highlighted, onReply, onJump, onSent }: { message: ChatMessage; mine: boolean; grouped: boolean; showName: boolean; profile?: PublicProfile | undefined; replyTo?: ChatMessage | undefined; replyProfile?: PublicProfile | undefined; kind: ChatKind; chatId: string; uid: string; highlighted: boolean; onReply: () => void; onJump: (id: string) => void; onSent: () => void }) {
+function Bubble({ message: m, mine, grouped, showName, profile, claimerProfile, replyTo, replyProfile, kind, chatId, uid, highlighted, onReply, onJump, onSent }: { message: ChatMessage; mine: boolean; grouped: boolean; showName: boolean; profile?: PublicProfile | undefined; claimerProfile?: PublicProfile | undefined; replyTo?: ChatMessage | undefined; replyProfile?: PublicProfile | undefined; kind: ChatKind; chatId: string; uid: string; highlighted: boolean; onReply: () => void; onJump: (id: string) => void; onSent: () => void }) {
   const safeGif = m.gif_url && GIF_URL_RE.test(m.gif_url) ? m.gif_url : null;
   return (
     <li id={`msg-${m.id}`} className={cn("group flex scroll-mt-24 gap-1 rounded-xl transition-shadow sm:gap-2", mine ? "justify-end" : "justify-start", !grouped && "pt-3", highlighted && "ring-2 ring-gold ring-offset-2 ring-offset-background")}>
@@ -294,7 +294,7 @@ function Bubble({ message: m, mine, grouped, showName, profile, replyTo, replyPr
               <span className="min-w-0"><span className="block truncate text-[11px] font-semibold">{replyProfile?.display_name ?? "Member"}</span><span className="block max-w-60 truncate text-[11px]">{messagePreview(replyTo)}</span></span>
             </button>
           )}
-          {m.coin_amount !== null ? <CoinGift messageId={m.id} kind={kind} chatId={chatId} amount={m.coin_amount} senderId={m.sender_id} claimedBy={m.coin_claimed_by} claimerName={m.coin_claimed_by ? profile?.display_name : undefined} uid={uid} mine={mine} /> : <>
+          {m.coin_amount !== null ? <CoinGift messageId={m.id} kind={kind} chatId={chatId} amount={m.coin_amount} senderId={m.sender_id} claimedBy={m.coin_claimed_by} claimerName={m.coin_claimed_by ? claimerProfile?.display_name : undefined} uid={uid} mine={mine} /> : <>
             <ChatImages paths={m.image_paths} />
             {m.gif_url && (safeGif ? <img src={safeGif} alt="GIF" width={480} height={270} loading="lazy" className="max-h-56 rounded-lg object-contain" onError={(event) => { event.currentTarget.replaceWith(Object.assign(document.createElement("span"), { textContent: "GIF unavailable", className: "text-xs text-muted-foreground" })); }} /> : <span className="text-xs text-muted-foreground">GIF unavailable</span>)}
             {m.body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.body.split(/(:boost_(?:rocket|party|heart):)/g).map((part, index) => { const emoji = BOOST_EMOJIS.find((item) => item.code === part); return emoji ? <span key={index} className="boost-emoji" title={emoji.label}>{emoji.glyph}</span> : part; })}</p>}
