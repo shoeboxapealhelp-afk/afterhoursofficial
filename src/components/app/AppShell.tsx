@@ -11,6 +11,7 @@ import { Brand, ThemeToggle } from "@/components/site/PublicLayout";
 import { UserAvatar } from "@/components/UserAvatar";
 import { AnnouncementPopup } from "./AnnouncementPopup";
 import { IncomingCallBanner } from "@/components/groups/IncomingCallBanner";
+import { ChatNotifications } from "@/components/chat/ChatNotifications";
 import { cn } from "@/lib/utils";
 import { useDevSession } from "@/lib/dev/DevSession";
 import { lovable } from "@/integrations/lovable-client";
@@ -207,6 +208,7 @@ export function AppShell({ children, fullHeight }: { children: ReactNode; fullHe
       </nav>
       <AnnouncementPopup />
       <IncomingCallBanner uid={uid} />
+      <ChatNotifications uid={uid} />
     </div>
   );
 }

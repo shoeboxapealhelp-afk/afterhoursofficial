@@ -43,6 +43,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
   const draftKey = `ah-draft-${kind}-${id}`;
   const [draft, setDraft] = useState("");
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
+  const [selectedGif, setSelectedGif] = useState<string | null>(null);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
   const [celebrate, setCelebrate] = useState(false);
@@ -76,6 +77,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
     try { setDraft(sessionStorage.getItem(draftKey) ?? ""); } catch { /* storage unavailable */ }
     setPending([]);
     setReplyingTo(null);
+    setSelectedGif(null);
     stick.current = true;
   }, [draftKey]);
   useEffect(() => {
@@ -161,12 +163,11 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
     stick.current = true;
     setPending((current) => [...current.filter((item) => item.tempId !== tempId), { tempId, body: text, gif_url: gifUrl, replyTo, status: "sending" }]);
     try {
-      await sendMutation.mutateAsync({ data: { kind, id, body: text, gifUrl, replyTo: replyTo?.id ?? null } });
+      const messageId = await sendMutation.mutateAsync({ data: { kind, id, body: text, gifUrl, replyTo: replyTo?.id ?? null } });
       setPending((current) => current.filter((item) => item.tempId !== tempId));
       await qc.invalidateQueries({ queryKey: key });
-      if (kind === "group" && text) {
-        const latest = qc.getQueryData<{ pages: ChatMessage[][] }>(key)?.pages[0]?.find((message) => message.body === text && message.sender_id === uid);
-        if (latest) askHelper({ data: { messageId: latest.id } }).then((result) => { if (result.handled) qc.invalidateQueries({ queryKey: ["group-events", id] }); }).catch(() => {});
+      if (kind === "group" && text && messageId) {
+        askHelper({ data: { messageId } }).then((result) => { if (result.handled) qc.invalidateQueries({ queryKey: ["group-events", id] }); }).catch(() => {});
       }
       qc.invalidateQueries({ queryKey: [kind === "dm" ? "conversations" : "my-groups"] });
     } catch (error) {
@@ -175,21 +176,33 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
   }
 
   const submit = () => {
-    if (!draft.trim()) return;
+    if (!draft.trim() && !selectedGif) return;
     const body = draft;
+    const gif = selectedGif;
     const replyTo = replyingTo;
     setDraft("");
+    setSelectedGif(null);
     setReplyingTo(null);
-    void send(body, null, crypto.randomUUID(), replyTo);
+    void send(body, gif, crypto.randomUUID(), replyTo);
   };
   const startReply = (message: ChatMessage) => {
     setReplyingTo(message);
     requestAnimationFrame(() => composer.current?.focus());
   };
-  const jumpToMessage = (messageId: string) => {
-    document.getElementById(`msg-${messageId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-    setHighlighted(messageId);
-    window.setTimeout(() => setHighlighted((current) => current === messageId ? null : current), 1600);
+  const jumpToMessage = async (messageId: string) => {
+    let target = document.getElementById(`msg-${messageId}`);
+    let pagesLoaded = 1;
+    while (!target && q.hasNextPage && pagesLoaded < 25) {
+      const result = await q.fetchNextPage();
+      pagesLoaded += 1;
+      if (result.data?.pages.flat().some((message) => message.id === messageId)) break;
+    }
+    requestAnimationFrame(() => {
+      target = document.getElementById(`msg-${messageId}`);
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setHighlighted(messageId);
+      window.setTimeout(() => setHighlighted((current) => current === messageId ? null : current), 1600);
+    });
   };
   const refreshMessages = () => {
     stick.current = true;
@@ -265,12 +278,13 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0 }: { kind: Ch
                 <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><X className="size-4" /></Button>
               </div>
             )}
+            {selectedGif && <div className="relative mb-2 w-fit"><img src={selectedGif} alt="Selected GIF" className="max-h-40 max-w-full rounded-lg border" /><Button type="button" variant="secondary" size="icon" className="absolute right-1 top-1 size-7" aria-label="Remove selected GIF" onClick={() => setSelectedGif(null)}><X className="size-4" /></Button></div>}
             <form className="flex items-end gap-1" onSubmit={(event) => { event.preventDefault(); submit(); }}>
               <ChatComposerMenu kind={kind} id={id} uid={uid} replyToId={replyingTo?.id} onSent={refreshMessages} />
               <EmojiPicker booster={kind === "group" && !!booster.data && !!premium.data} onPick={(emoji) => setDraft((current) => current + emoji)} />
-              <GifPicker onPick={(url) => { const replyTo = replyingTo; setReplyingTo(null); void send("", url, crypto.randomUUID(), replyTo); }} />
+              <GifPicker onPick={(url) => { setSelectedGif(url); requestAnimationFrame(() => composer.current?.focus()); }} />
               <Textarea ref={composer} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); } }} placeholder="Write a message" aria-label="Message" rows={1} maxLength={2000} className="max-h-40 min-h-10 flex-1 resize-none" />
-              <Button type="submit" variant="gold" size="icon" aria-label="Send message" disabled={!draft.trim()}><SendHorizontal /></Button>
+              <Button type="submit" variant="gold" size="icon" aria-label="Send message" disabled={!draft.trim() && !selectedGif}><SendHorizontal /></Button>
             </form>
           </>
         )}
