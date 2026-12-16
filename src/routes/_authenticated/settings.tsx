@@ -42,10 +42,9 @@ function Settings() {
   const { data: me } = useMyProfile();
   const { theme, setTheme } = useTheme();
   const { data: premium } = useIsPremium(me?.id);
-  const navigate = useNavigate();
+  const router = useRouter();
   const qc = useQueryClient();
   const [saving, setSaving] = useState<string | null>(null);
-  const [resetBusy, setResetBusy] = useState(false);
   const mod = useQuery({
     queryKey: ["my-moderation", me?.id],
     enabled: !!me,

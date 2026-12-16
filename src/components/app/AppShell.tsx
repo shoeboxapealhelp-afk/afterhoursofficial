@@ -69,12 +69,14 @@ export function useUnreadNotifications(uid?: string) {
   });
 }
 
-export async function signOut(navigate: ReturnType<typeof useNavigate>, qc: QueryClient) {
+export async function signOut(router: ReturnType<typeof useRouter>, qc: QueryClient) {
+  const pending = lovable.auth.signOut({ callbackURL: "/" });
   await qc.cancelQueries();
   qc.clear();
-  const { error } = await supabase.auth.signOut();
-  if (error) { toast.error("Couldn't sign out. Please try again."); return; }
-  await navigate({ to: "/auth", search: { mode: "signin" }, replace: true });
+  const { error } = await pending;
+  if (error) { toast.error(error.message); return; }
+  await router.invalidate();
+  await router.navigate({ to: "/", replace: true });
 }
 
 export function AppShell({ children, fullHeight }: { children: ReactNode; fullHeight?: boolean }) {

@@ -35,7 +35,10 @@ export function ProfileEditor({ profile, submitLabel, onSaved, extra, completeOn
   completeOnboarding?: boolean;
 }) {
   const qc = useQueryClient();
+  const completeSetup = useServerFn(completeProfileSetup);
+  const setupMutation = useMutation({ mutationFn: completeSetup });
   const { data: premium } = useIsPremium(profile.id);
+  const [username, setUsername] = useState(profile.username);
   const [displayName, setDisplayName] = useState(profile.display_name);
   const [bio, setBio] = useState(profile.bio);
   const [accent, setAccent] = useState(profile.accent_color);

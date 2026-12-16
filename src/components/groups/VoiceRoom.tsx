@@ -113,11 +113,9 @@ export function VoiceRoom({ groupId, uid, boostCount = 0, autoJoin = false }: { 
     if (joining || joined) return;
     setJoining(true);
     try {
-      const { data: user, error: authError } = await supabase.auth.getUser();
-      if (authError || user.user?.id !== uid) throw new Error("Sign in again to join voice.");
+      if (session?.user.id !== uid) throw new Error("Sign in again to join voice.");
       const { data: member, error: membershipError } = await supabase.rpc("is_group_member", { _gid: groupId, _uid: uid });
       if (membershipError || !member) throw new Error("Only room members can join voice.");
-      await supabase.realtime.setAuth();
       stream.current = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch (error) {
       setJoining(false);
