@@ -143,6 +143,7 @@ function Settings() {
           </ul>
         )}
       </Section>
+      <DevLoginDialog open={devOpen} onOpenChange={setDevOpen} />
     </Page>
   );
 }
