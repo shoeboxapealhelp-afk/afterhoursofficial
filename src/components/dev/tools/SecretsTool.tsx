@@ -4,8 +4,6 @@ import { devSecretStatus } from "@/lib/dev/dev.functions";
 import { useDevAction } from "../useDevAction";
 
 const PURPOSE: Record<string, string> = {
-  DEV_USERNAME: "Developer login username",
-  DEV_PASSWORD: "Developer login password",
   DEV_SESSION_SECRET: "Signs developer sessions",
   GIPHY_API_KEY: "Enables GIF search in chats",
 };
