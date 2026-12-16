@@ -19,10 +19,12 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedCashOutRouteImport } from './routes/_authenticated/cash-out'
+import { Route as AuthenticatedDevRouteImport } from './routes/_authenticated/dev'
 import { Route as AuthenticatedDevLogsRouteImport } from './routes/_authenticated/dev-logs'
 import { Route as AuthenticatedGambleRouteImport } from './routes/_authenticated/gamble'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
+import { Route as AuthenticatedModRouteImport } from './routes/_authenticated/mod'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedNourRouteImport } from './routes/_authenticated/nour'
 import { Route as AuthenticatedPremiumRouteImport } from './routes/_authenticated/premium'
@@ -87,6 +89,11 @@ const AuthenticatedCashOutRoute = AuthenticatedCashOutRouteImport.update({
   path: '/cash-out',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDevRoute = AuthenticatedDevRouteImport.update({
+  id: '/dev',
+  path: '/dev',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedDevLogsRoute = AuthenticatedDevLogsRouteImport.update({
   id: '/dev-logs',
   path: '/dev-logs',
@@ -105,6 +112,11 @@ const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
 const AuthenticatedMessagesRoute = AuthenticatedMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedModRoute = AuthenticatedModRouteImport.update({
+  id: '/mod',
+  path: '/mod',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedNotificationsRoute =
@@ -191,10 +203,12 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/cash-out': typeof AuthenticatedCashOutRoute
+  '/dev': typeof AuthenticatedDevRoute
   '/dev-logs': typeof AuthenticatedDevLogsRoute
   '/gamble': typeof AuthenticatedGambleRoute
   '/home': typeof AuthenticatedHomeRoute
   '/messages': typeof AuthenticatedMessagesRouteWithChildren
+  '/mod': typeof AuthenticatedModRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/nour': typeof AuthenticatedNourRoute
   '/premium': typeof AuthenticatedPremiumRoute
@@ -220,9 +234,11 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/cash-out': typeof AuthenticatedCashOutRoute
+  '/dev': typeof AuthenticatedDevRoute
   '/dev-logs': typeof AuthenticatedDevLogsRoute
   '/gamble': typeof AuthenticatedGambleRoute
   '/home': typeof AuthenticatedHomeRoute
+  '/mod': typeof AuthenticatedModRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
   '/nour': typeof AuthenticatedNourRoute
   '/premium': typeof AuthenticatedPremiumRoute
@@ -250,10 +266,12 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/_authenticated/cash-out': typeof AuthenticatedCashOutRoute
+  '/_authenticated/dev': typeof AuthenticatedDevRoute
   '/_authenticated/dev-logs': typeof AuthenticatedDevLogsRoute
   '/_authenticated/gamble': typeof AuthenticatedGambleRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/messages': typeof AuthenticatedMessagesRouteWithChildren
+  '/_authenticated/mod': typeof AuthenticatedModRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/nour': typeof AuthenticatedNourRoute
   '/_authenticated/premium': typeof AuthenticatedPremiumRoute
@@ -281,10 +299,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/cash-out'
+    | '/dev'
     | '/dev-logs'
     | '/gamble'
     | '/home'
     | '/messages'
+    | '/mod'
     | '/notifications'
     | '/nour'
     | '/premium'
@@ -310,9 +330,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/cash-out'
+    | '/dev'
     | '/dev-logs'
     | '/gamble'
     | '/home'
+    | '/mod'
     | '/notifications'
     | '/nour'
     | '/premium'
@@ -339,10 +361,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/_authenticated/cash-out'
+    | '/_authenticated/dev'
     | '/_authenticated/dev-logs'
     | '/_authenticated/gamble'
     | '/_authenticated/home'
     | '/_authenticated/messages'
+    | '/_authenticated/mod'
     | '/_authenticated/notifications'
     | '/_authenticated/nour'
     | '/_authenticated/premium'
@@ -446,6 +470,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCashOutRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/dev': {
+      id: '/_authenticated/dev'
+      path: '/dev'
+      fullPath: '/dev'
+      preLoaderRoute: typeof AuthenticatedDevRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/dev-logs': {
       id: '/_authenticated/dev-logs'
       path: '/dev-logs'
@@ -472,6 +503,13 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/messages'
       preLoaderRoute: typeof AuthenticatedMessagesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/mod': {
+      id: '/_authenticated/mod'
+      path: '/mod'
+      fullPath: '/mod'
+      preLoaderRoute: typeof AuthenticatedModRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/notifications': {
@@ -592,10 +630,12 @@ const AuthenticatedMessagesRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedCashOutRoute: typeof AuthenticatedCashOutRoute
+  AuthenticatedDevRoute: typeof AuthenticatedDevRoute
   AuthenticatedDevLogsRoute: typeof AuthenticatedDevLogsRoute
   AuthenticatedGambleRoute: typeof AuthenticatedGambleRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRouteWithChildren
+  AuthenticatedModRoute: typeof AuthenticatedModRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedNourRoute: typeof AuthenticatedNourRoute
   AuthenticatedPremiumRoute: typeof AuthenticatedPremiumRoute
@@ -609,10 +649,12 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCashOutRoute: AuthenticatedCashOutRoute,
+  AuthenticatedDevRoute: AuthenticatedDevRoute,
   AuthenticatedDevLogsRoute: AuthenticatedDevLogsRoute,
   AuthenticatedGambleRoute: AuthenticatedGambleRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedMessagesRoute: AuthenticatedMessagesRouteWithChildren,
+  AuthenticatedModRoute: AuthenticatedModRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedNourRoute: AuthenticatedNourRoute,
   AuthenticatedPremiumRoute: AuthenticatedPremiumRoute,
