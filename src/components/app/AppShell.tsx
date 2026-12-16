@@ -159,7 +159,13 @@ export function AppShell({ children, fullHeight }: { children: ReactNode; fullHe
                 <p className="truncate text-xs text-muted-foreground">@{me?.username}</p>
               </div>
             )}
-            <Button variant="ghost" size="icon" onClick={() => signOut(navigate, qc)} aria-label="Sign out" title="Sign out">
+            <Button variant="ghost" size="icon" onClick={() => {
+              const { error } = lovable.auth.openAccount({ locale: "en" });
+              if (error) toast.error(error.message);
+            }} aria-label="Manage account" title="Manage account">
+              <Settings className="size-4" />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => signOut(router, qc)} aria-label="Sign out" title="Sign out">
               <LogOut className="size-4" />
             </Button>
           </div>

@@ -122,7 +122,7 @@ function Settings() {
             Manage account
           </Button>
           <Button asChild variant="quiet"><Link to="/u/$username" params={{ username: me.username }}>View my profile</Link></Button>
-          <Button variant="outline" onClick={() => signOut(navigate, qc)}><LogOut />Sign out</Button>
+          <Button variant="outline" onClick={() => signOut(router, qc)}><LogOut />Sign out</Button>
         </div>
       </Section>
 

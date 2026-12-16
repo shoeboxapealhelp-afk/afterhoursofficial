@@ -78,19 +78,30 @@ export function ProfileEditor({ profile, submitLabel, onSaved, extra, completeOn
     setError(null);
     const name = displayName.trim();
     if (!name || name.length > 40) return setError("Display name must be 1–40 characters.");
+    if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) return setError("Username must use 3–24 letters, numbers or underscores.");
     if (bio.length > 300) return setError("Bio can be up to 300 characters.");
     setSaving(true);
-    const { error: e2 } = await supabase
-      .from("profiles")
-      .update({ display_name: name, bio: bio.trim(), accent_color: accent, avatar_path: avatarPath, ...(completeOnboarding ? { onboarded: true } : {}) })
-      .eq("id", profile.id);
-    setSaving(false);
-    if (e2) return setError(errMsg(e2, "Couldn't save your profile. Try again."));
-    if (profile.avatar_path && profile.avatar_path !== avatarPath) supabase.storage.from("avatars").remove([profile.avatar_path]);
-    await qc.invalidateQueries({ queryKey: ["profile"] });
-    qc.invalidateQueries({ queryKey: ["profiles"] });
-    toast.success("Profile saved");
-    onSaved?.();
+    try {
+      if (completeOnboarding) {
+        await setupMutation.mutateAsync({ username, displayName: name, bio: bio.trim(), accentColor: accent, avatarPath });
+        try { localStorage.removeItem(SIGNUP_PROFILE_KEY); } catch { /* storage unavailable */ }
+      } else {
+        const { error: saveError } = await supabase
+          .from("profiles")
+          .update({ display_name: name, bio: bio.trim(), accent_color: accent, avatar_path: avatarPath })
+          .eq("id", profile.id);
+        if (saveError) throw saveError;
+      }
+      if (profile.avatar_path && profile.avatar_path !== avatarPath) supabase.storage.from("avatars").remove([profile.avatar_path]);
+      await qc.invalidateQueries({ queryKey: ["profile"] });
+      qc.invalidateQueries({ queryKey: ["profiles"] });
+      toast.success("Profile saved");
+      onSaved?.();
+    } catch (caught) {
+      setError(errMsg(caught, "Couldn't save your profile. Try again."));
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
