@@ -15,11 +15,12 @@ type Mode = "signin" | "signup";
 type FieldErrors = Partial<Record<"email" | "username" | "displayName" | "form", string>>;
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (search: Record<string, unknown>): { mode?: Mode; redirect?: string | undefined; error?: string | undefined; error_description?: string | undefined } => ({
+  validateSearch: (search: Record<string, unknown>): { mode?: Mode; redirect?: string | undefined; error?: string | undefined; error_description?: string | undefined; dev?: boolean | undefined } => ({
     mode: search["mode"] === "signup" ? "signup" : "signin",
     redirect: safeRedirect(search["redirect"]),
     error: typeof search["error"] === "string" ? search["error"] : undefined,
     error_description: typeof search["error_description"] === "string" ? search["error_description"] : undefined,
+    dev: search["dev"] === "1" ? true : undefined,
   }),
   head: () => ({
     meta: [
