@@ -29,7 +29,7 @@ export const staffModerate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((value: unknown) => moderationSchema.parse(value))
   .handler(async ({ context, data }) => {
-    const { data: id, error } = await context.supabase.rpc("staff_moderate", { _target: data.target, _action: data.action, _reason: data.reason, _hours: data.hours, _group: data.groupId });
+    const { data: id, error } = await context.supabase.rpc("staff_moderate", { _target: data.target, _action: data.action, _reason: data.reason, _hours: data.hours, ...(data.groupId ? { _group: data.groupId } : {}) });
     if (error) throw new Error(error.message);
     return id;
   });
