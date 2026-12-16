@@ -92,6 +92,13 @@
       "when": 1797417081002,
       "tag": "0012_patch_82_group_appearance_sounds",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797417091413,
+      "tag": "0013_patch_82_group_custom_roles",
+      "breakpoints": true
     }
   ]
 }

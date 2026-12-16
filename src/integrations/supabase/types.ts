@@ -586,6 +586,39 @@ export type Database = {
           },
         ]
       }
+      group_custom_roles: {
+        Row: {
+          color: string
+          created_at: string
+          group_id: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string
+          created_at?: string
+          group_id: string
+          id?: string
+          name: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          group_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_custom_roles_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_events: {
         Row: {
           actor_id: string
@@ -654,6 +687,47 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: true
             referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_member_custom_roles: {
+        Row: {
+          group_id: string
+          role_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          group_id: string
+          role_id: string
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          role_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_member_custom_roles_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_member_custom_roles_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "group_custom_roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_member_custom_roles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1652,6 +1726,10 @@ export type Database = {
         Returns: string
       }
       arcade_sync_debt_badge: { Args: { _uid: string }; Returns: undefined }
+      assign_group_custom_role: {
+        Args: { _gid: string; _member: string; _role: string }
+        Returns: undefined
+      }
       boost_group: { Args: { _gid: string }; Returns: undefined }
       boost_group_quantity: {
         Args: { _gid: string; _quantity: number }
@@ -1676,6 +1754,10 @@ export type Database = {
       }
       delete_group: {
         Args: { _confirm_name: string; _gid: string }
+        Returns: undefined
+      }
+      delete_group_custom_role: {
+        Args: { _gid: string; _role: string }
         Returns: undefined
       }
       deny_partner_request: { Args: { _request: string }; Returns: undefined }
@@ -1781,6 +1863,10 @@ export type Database = {
         Returns: undefined
       }
       ring_group: { Args: { _gid: string }; Returns: string }
+      save_group_custom_role: {
+        Args: { _color: string; _gid: string; _name: string; _role: string }
+        Returns: string
+      }
       send_chat_coins: {
         Args: { _amount: number; _destination: string; _kind: string }
         Returns: string
