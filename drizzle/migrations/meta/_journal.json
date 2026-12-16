@@ -8,6 +8,13 @@
       "when": 1797414341526,
       "tag": "0000_afterhours_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797414355507,
+      "tag": "0001_afterhours_source_updates",
+      "breakpoints": true
     }
   ]
 }
