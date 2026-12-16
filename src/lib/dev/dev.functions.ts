@@ -27,24 +27,26 @@ export const devLogin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((_input: unknown) => ({}))
   .handler(async ({ context }) => {
-    const { data: isAdmin, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    const { data: isRoot, error } = await context.supabase.rpc("is_root_admin", { _uid: context.userId });
     if (error) throw new Error("Could not verify administrator access");
-    if (!isAdmin) return { ok: false as const, error: "Administrator access required." };
+    if (!isRoot) return { ok: false as const, error: "Root administrator access required." };
     await audit("dev_login", context.userId);
-    return { ok: true as const, ...(await issueDevToken()) };
+    return { ok: true as const, ...(await issueDevToken(context.userId)) };
   });
 
 export const devRefresh = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
-    return issueDevToken();
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
+    return issueDevToken(context.userId);
   });
 
 export const devListUsers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { q?: string }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     let q = db.from("profiles").select("id,username,display_name,created_at,onboarded").order("created_at", { ascending: false }).limit(50);
     const term = (data.q ?? "").trim().replace(/[%,()]/g, "");
@@ -70,9 +72,10 @@ export const devListUsers = createServerFn({ method: "POST" })
   });
 
 export const devModerate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string; action: "warn" | "restrict" | "ban"; reason: string; hours?: number }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     if (!["warn", "restrict", "ban"].includes(data.action)) throw new Error("Unsupported action");
     const reason = str(data.reason, 500, "Reason");
     if (!reason) throw new Error("A reason is required");
@@ -108,9 +111,10 @@ export const devModerate = createServerFn({ method: "POST" })
   });
 
 export const devKickFromGroup = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string; groupId: string; reason: string }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const reason = str(data.reason, 500, "Reason");
     const db = await admin();
     const { data: m } = await db.from("group_members").select("role").eq("group_id", data.groupId).eq("user_id", data.userId).maybeSingle();
@@ -123,18 +127,20 @@ export const devKickFromGroup = createServerFn({ method: "POST" })
   });
 
 export const devUserGroups = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { data: rows } = await db.from("group_members").select("role, groups(id,name)").eq("user_id", data.userId);
     return (rows ?? []).map((r) => ({ role: r.role, id: r.groups?.id as string, name: r.groups?.name as string }));
   });
 
 export const devModerationLog = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { data: rows } = await db.from("moderation_actions").select("*").order("created_at", { ascending: false }).limit(60);
     const ids = [...new Set((rows ?? []).map((r) => r.target_user_id))];
@@ -143,9 +149,10 @@ export const devModerationLog = createServerFn({ method: "POST" })
   });
 
 export const devRevokeModeration = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { id: string }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { data: row, error } = await db.from("moderation_actions").update({ revoked_at: new Date().toISOString() }).eq("id", data.id).is("revoked_at", null).select().maybeSingle();
     if (error || !row) throw new Error("Could not revoke this action");
@@ -154,9 +161,10 @@ export const devRevokeModeration = createServerFn({ method: "POST" })
   });
 
 export const devListUserConversations = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { data: convs } = await db.from("conversations").select("id,user_a,user_b,last_message_at").or(`user_a.eq.${data.userId},user_b.eq.${data.userId}`).order("last_message_at", { ascending: false }).limit(30);
     const others = (convs ?? []).map((c) => (c.user_a === data.userId ? c.user_b : c.user_a));
@@ -168,9 +176,10 @@ export const devListUserConversations = createServerFn({ method: "POST" })
   });
 
 export const devViewConversation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { conversationId: string; justification: string }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const justification = str(data.justification, 500, "Justification");
     if (justification.length < 10) throw new Error("Describe the report you are investigating (at least 10 characters)");
     const db = await admin();
@@ -182,18 +191,20 @@ export const devViewConversation = createServerFn({ method: "POST" })
   });
 
 export const devAnnouncements = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { data: rows } = await db.from("announcements").select("*").order("created_at", { ascending: false }).limit(30);
     return rows ?? [];
   });
 
 export const devSaveAnnouncement = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { id?: string; title?: string; body?: string; published: boolean }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     if (data.id) {
       const { error } = await db.from("announcements").update({ published: !!data.published }).eq("id", data.id);
@@ -211,9 +222,10 @@ export const devSaveAnnouncement = createServerFn({ method: "POST" })
   });
 
 export const devSetBadge = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string; badgeId: string; grant: boolean }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { data: badge } = await db.from("badges").select("id").eq("id", data.badgeId).maybeSingle();
     if (!badge) throw new Error("Unknown badge");
@@ -226,9 +238,10 @@ export const devSetBadge = createServerFn({ method: "POST" })
   });
 
 export const devSetPremium = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string; grant: boolean }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { error } = await db.from("premium_entitlements").upsert({ user_id: data.userId, active: !!data.grant, granted_by: "developer", granted_at: new Date().toISOString() });
     if (error) throw new Error("Could not update premium");
@@ -242,9 +255,10 @@ export const devSetPremium = createServerFn({ method: "POST" })
   });
 
 export const devAuditLog = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { data: rows } = await db.from("admin_audit_log").select("*").order("created_at", { ascending: false }).limit(50);
     return rows ?? [];
@@ -254,9 +268,10 @@ const KNOWN_SECRETS = ["DEV_SESSION_SECRET", "GIPHY_API_KEY"] as const;
 
 /** Reports which secrets are configured. Never returns values. */
 export const devSecretStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     await audit("secrets_status_viewed", null);
     return KNOWN_SECRETS.map((name) => ({ name, configured: !!process.env[name] }));
   });
@@ -264,9 +279,10 @@ export const devSecretStatus = createServerFn({ method: "POST" })
 const NOUR_BADGES = ["nour_bravery", "nour_brilliance", "nour_balance"] as const;
 
 export const devNourStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { data: row } = await db.from("app_settings").select("value").eq("key", "nour_archived").maybeSingle();
     return { archived: row?.value === "true" };
@@ -274,9 +290,10 @@ export const devNourStatus = createServerFn({ method: "POST" })
 
 /** Archive or reopen the NourGroup quiz. Archiving upgrades Nour badges to Mythic. */
 export const devSetNourArchived = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { archived: boolean }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { error } = await db.from("app_settings").upsert({ key: "nour_archived", value: data.archived ? "true" : "false" });
     if (error) throw new Error("Could not update NourGroup status");
@@ -288,9 +305,10 @@ export const devSetNourArchived = createServerFn({ method: "POST" })
 
 /** Adjust how long a user has held a badge (granted_at). Rarity is never editable. */
 export const devSetBadgeTenure = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string; badgeId: string; grantedAt: string }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const when = new Date(data.grantedAt);
     if (Number.isNaN(when.getTime())) throw new Error("Invalid date");
     if (when.getTime() > Date.now()) throw new Error("Grant date cannot be in the future");
@@ -314,9 +332,10 @@ const REPORT_STATUS_TEXT: Record<string, string> = {
 };
 
 export const devReports = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     const db = await admin();
     const { data: rows, error } = await db.from("reports").select("*").order("created_at", { ascending: false }).limit(100);
     if (error) throw new Error("Could not load reports");
@@ -336,9 +355,10 @@ export const devReports = createServerFn({ method: "POST" })
   });
 
 export const devResolveReport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { id: string; status: "accepted" | "denied" | "action_taken" }) => withToken(i))
-  .handler(async ({ data }) => {
-    await verifyDevToken(data.token);
+  .handler(async ({ context, data }) => {
+    await verifyDevToken(data.token, context.userId);
     if (!REPORT_STATUS_TEXT[data.status]) throw new Error("Invalid status");
     const db = await admin();
     const { data: cur } = await db.from("reports").select("category,requested_username,reporter_id,status").eq("id", data.id).single();

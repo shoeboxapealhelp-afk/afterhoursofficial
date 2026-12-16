@@ -1,5 +1,5 @@
 // Developer session tokens: HMAC-signed, short-lived, never contain credentials.
-export const DEV_IDLE_MS = 5 * 60 * 1000;
+export const DEV_IDLE_MS = 10 * 60 * 1000;
 
 const enc = new TextEncoder();
 
@@ -25,16 +25,22 @@ function safeEqual(a: string, b: string) {
   return r === 0;
 }
 
-export async function issueDevToken() {
+export async function issueDevToken(userId: string) {
   const exp = Date.now() + DEV_IDLE_MS;
-  const payload = b64url(enc.encode(JSON.stringify({ sub: "developer", exp })));
+  const payload = b64url(enc.encode(JSON.stringify({ sub: userId, exp })));
   return { token: `${payload}.${await hmac(payload)}`, expiresAt: exp };
 }
 
-export async function verifyDevToken(token: unknown) {
+export async function verifyDevToken(token: unknown, userId: string) {
   if (typeof token !== "string" || !token.includes(".")) throw new Error("Developer session expired");
   const [payload = "", sig = ""] = token.split(".");
   if (!safeEqual(sig, await hmac(payload))) throw new Error("Developer session expired");
-  const json = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
-  if (typeof json.exp !== "number" || json.exp < Date.now()) throw new Error("Developer session expired");
+  const json = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { sub?: unknown; exp?: unknown };
+  if (typeof json.exp !== "number" || json.exp < Date.now() || json.sub !== userId) throw new Error("Developer session expired");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [{ data: role }, { data: root }] = await Promise.all([
+    supabaseAdmin.from("user_roles").select("id").eq("user_id", userId).eq("role", "admin").maybeSingle(),
+    supabaseAdmin.from("root_administrators").select("user_id").eq("user_id", userId).maybeSingle(),
+  ]);
+  if (!role || !root) throw new Error("Root administrator access required");
 }

@@ -35,22 +35,22 @@ export const resolveArcadeTicket = createServerFn({method:'POST'}).middleware([r
  const [{data:mod,error:me},{data:admin,error:ae}]=await Promise.all([context.supabase.rpc('has_role',{_user_id:context.userId,_role:'moderator'}),context.supabase.rpc('has_role',{_user_id:context.userId,_role:'admin'})]);if(me||ae||(!mod&&!admin))throw new Error('Staff access required');
  const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {error}=await db.rpc('arcade_resolve_ticket',{_ticket:data.id,_complete:data.complete,_actor:`staff:${context.userId}`,_note:data.note});if(error)throw new Error(error.message);return true;
 });
-export const devArcadeTickets = createServerFn({method:'POST'}).inputValidator((v:unknown)=>tokenSchema.parse(v)).handler(async({data})=>{
- await verifyDevToken(data.token);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {data:rows,error}=await db.from('arcade_tickets').select('*').order('created_at',{ascending:false}).limit(200);if(error)throw new Error(error.message);return {tickets:rows??[],isStaff:true};
+export const devArcadeTickets = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>tokenSchema.parse(v)).handler(async({context,data})=>{
+ await verifyDevToken(data.token,context.userId);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {data:rows,error}=await db.from('arcade_tickets').select('*').order('created_at',{ascending:false}).limit(200);if(error)throw new Error(error.message);return {tickets:rows??[],isStaff:true};
 });
-export const devArcadeDetail = createServerFn({method:'POST'}).inputValidator((v:unknown)=>detailSchema.merge(tokenSchema).parse(v)).handler(async({data})=>{
- await verifyDevToken(data.token);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {getTicketDetail}=await import('./tickets.server');return getTicketDetail(db,data.id);
+export const devArcadeDetail = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>detailSchema.merge(tokenSchema).parse(v)).handler(async({context,data})=>{
+ await verifyDevToken(data.token,context.userId);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {getTicketDetail}=await import('./tickets.server');return getTicketDetail(db,data.id);
 });
-export const devArcadeReply = createServerFn({method:'POST'}).inputValidator((v:unknown)=>replySchema.and(tokenSchema).parse(v)).handler(async({data})=>{
- await verifyDevToken(data.token);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {error}=await db.rpc('arcade_staff_reply',{_ticket:data.id,_actor:'AfterHours Moderation',_body:data.body,_paths:data.paths});if(error)throw new Error(error.message);return true;
+export const devArcadeReply = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>replySchema.and(tokenSchema).parse(v)).handler(async({context,data})=>{
+ await verifyDevToken(data.token,context.userId);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {error}=await db.rpc('arcade_staff_reply',{_ticket:data.id,_actor:'AfterHours Moderation',_body:data.body,_paths:data.paths});if(error)throw new Error(error.message);return true;
 });
-export const devArcadeResolve = createServerFn({method:'POST'}).inputValidator((v:unknown)=>resolveSchema.merge(tokenSchema).parse(v)).handler(async({data})=>{
- await verifyDevToken(data.token);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {error}=await db.rpc('arcade_resolve_ticket',{_ticket:data.id,_complete:data.complete,_actor:'developer',_note:data.note});if(error)throw new Error(error.message);return true;
+export const devArcadeResolve = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>resolveSchema.merge(tokenSchema).parse(v)).handler(async({context,data})=>{
+ await verifyDevToken(data.token,context.userId);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {error}=await db.rpc('arcade_resolve_ticket',{_ticket:data.id,_complete:data.complete,_actor:'developer',_note:data.note});if(error)throw new Error(error.message);return true;
 });
-export const devArcadeUpload = createServerFn({method:'POST'}).inputValidator((v:unknown)=>detailSchema.merge(tokenSchema).extend({extension:z.enum(['png','jpg','webp','gif'])}).parse(v)).handler(async({data})=>{
- await verifyDevToken(data.token);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {data:t,error:te}=await db.from('arcade_tickets').select('status').eq('id',data.id).single();if(te||t?.status!=='open')throw new Error('Ticket is closed');
+export const devArcadeUpload = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>detailSchema.merge(tokenSchema).extend({extension:z.enum(['png','jpg','webp','gif'])}).parse(v)).handler(async({context,data})=>{
+ await verifyDevToken(data.token,context.userId);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {data:t,error:te}=await db.from('arcade_tickets').select('status').eq('id',data.id).single();if(te||t?.status!=='open')throw new Error('Ticket is closed');
  const path=`${data.id}/staff/${crypto.randomUUID()}.${data.extension}`;const {data:upload,error}=await db.storage.from('ticket-images').createSignedUploadUrl(path);if(error)throw new Error(error.message);return {path,token:upload.token};
 });
-export const devArcadeEvents = createServerFn({method:'POST'}).inputValidator((v:unknown)=>tokenSchema.extend({before:z.string().datetime().optional()}).parse(v)).handler(async({data})=>{
- await verifyDevToken(data.token);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');let query=db.from('arcade_events').select('*').order('created_at',{ascending:false}).limit(100);if(data.before)query=query.lt('created_at',data.before);const {data:events,error}=await query;if(error)throw new Error(error.message);return events??[];
+export const devArcadeEvents = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>tokenSchema.extend({before:z.string().datetime().optional()}).parse(v)).handler(async({context,data})=>{
+ await verifyDevToken(data.token,context.userId);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');let query=db.from('arcade_events').select('*').order('created_at',{ascending:false}).limit(100);if(data.before)query=query.lt('created_at',data.before);const {data:events,error}=await query;if(error)throw new Error(error.message);return events??[];
 });
