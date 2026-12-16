@@ -44,11 +44,11 @@ export function DevLoginDialog({ open, onOpenChange }: { open: boolean; onOpenCh
             <p className="font-medium">Developer session active</p>
             <p className="text-sm text-muted-foreground">Use the Panel button in the bottom-right corner.</p>
           </div>
-        ) : (
+        ) : ready && !session ? (
           <div className="space-y-4 py-2">
             <div className="rounded-lg border bg-muted/50 p-4 text-sm text-muted-foreground">
               <ShieldCheck className="mb-2 size-5 text-gold" aria-hidden />
-              Sign in with the root administrator account, then start a ten-minute developer session. Real input refreshes it; background activity does not.
+              Continue to the secure account page and sign in with the root administrator account. Its credentials are verified there, never by this panel.
             </div>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
             <Button
@@ -56,6 +56,41 @@ export function DevLoginDialog({ open, onOpenChange }: { open: boolean; onOpenCh
               variant="gold"
               className="w-full"
               disabled={busy}
+              onClick={async () => {
+                if (busy) return;
+                setBusy(true);
+                setError(null);
+                try {
+                  const result = await lovable.auth.signIn({ callbackURL: "/dev", errorCallbackURL: "/auth", locale: "en" });
+                  if (result.error) {
+                    setError(errMsg(result.error, "Sign-in did not complete. Please try again."));
+                    return;
+                  }
+                  await router.invalidate();
+                  await navigate({ to: "/dev" });
+                } catch (caught) {
+                  setError(errMsg(caught, "Sign-in did not complete. Please try again."));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {busy && <Loader2 className="animate-spin" />}
+              Continue to secure sign-in
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-4 py-2">
+            <div className="rounded-lg border bg-muted/50 p-4 text-sm text-muted-foreground">
+              <ShieldCheck className="mb-2 size-5 text-gold" aria-hidden />
+              {ready ? "Start a ten-minute developer session for the signed-in root administrator. Real input refreshes it; background activity does not." : "Checking the current account…"}
+            </div>
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            <Button
+              type="button"
+              variant="gold"
+              className="w-full"
+              disabled={busy || !ready}
               onClick={async () => {
                 if (busy) return;
                 setBusy(true);
