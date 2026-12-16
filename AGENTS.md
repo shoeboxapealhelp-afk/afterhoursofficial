@@ -40,4 +40,5 @@ use the editor.
 - AfterHours gamble coins remain website-only play money with AfterHours-only branding; winning cash-out credits `chip_wallets` directly and never creates a staff ticket.
 - Chat images and coin gifts go through `src/lib/chat.functions.ts`; database functions enforce membership and atomic debit/claim rules, while direct table inserts stay limited to text/GIF messages.
 - Private chat media paths start with `dm/` or `group/`, then the destination and uploader IDs; storage policies use those segments for participant/member access.
-
+- Developer (/dev) and moderator (/mod) sessions are server-checked per call against the signed-in user's role (root admin for /dev) with a 10-minute idle limit; never reintroduce a shared developer password.
+- Forwarding copies only text and GIFs; image messages and coin gifts are not forwardable because private chat media is scoped to its original chat.
