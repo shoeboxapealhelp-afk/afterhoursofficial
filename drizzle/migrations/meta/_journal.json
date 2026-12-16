@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797414341526,
+      "tag": "0000_afterhours_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797414355507,
+      "tag": "0001_afterhours_source_updates",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797414387850,
+      "tag": "0002_afterhours_final_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797415296949,
+      "tag": "0003_align_avatar_upload_with_bucket_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797415316125,
+      "tag": "0004_align_group_media_upload_with_bucket_rules",
+      "breakpoints": true
+    }
+  ]
+}
