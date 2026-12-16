@@ -1,0 +1,122 @@
+{
+  "source": {
+    "type": "github",
+    "url": "https://github.com/shoeboxapealhelp-afk/twilight-chat-space",
+    "inspected_at": "/tmp/twilight-chat-space-source",
+    "manifest": "/tmp/migration-spec.json"
+  },
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "TanStack Start React application with public, authenticated, profile, group, messaging, moderation and arcade routes",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Copy the application into the target while preserving target platform versions and generated files."
+    },
+    {
+      "capability": "schema",
+      "source": "Drizzle schema and eighteen SQL migrations",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Enable Lovable Cloud and apply the recreated public schema, policies, functions and grants."
+    },
+    {
+      "capability": "records",
+      "source": "No application record export is present in the repository",
+      "outcome": "migrate",
+      "status": "pending_export",
+      "next_action": "Request sanitized CSV or JSON exports of the existing application tables after the preview."
+    },
+    {
+      "capability": "auth_identities",
+      "source": "Supabase Auth account usage; no user export is present",
+      "outcome": "migrate_to_lovable_auth",
+      "status": "pending_export",
+      "next_action": "Replace account flows with Lovable Auth and request existing user email addresses and original user IDs after the preview."
+    },
+    {
+      "capability": "authorization",
+      "source": "Authenticated route layout, user roles, moderation, group membership and row-level security",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Connect Lovable Auth identities to Cloud authorization and preserve role and ownership checks."
+    },
+    {
+      "capability": "storage_metadata",
+      "source": "Avatar, group media, ticket image and report evidence paths in application tables",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Create compatible private storage buckets and policies."
+    },
+    {
+      "capability": "uploaded_file_bytes",
+      "source": "No uploaded media export is present in the repository",
+      "outcome": "migrate",
+      "status": "pending_export",
+      "next_action": "Request the existing storage objects or a storage export after the preview."
+    },
+    {
+      "capability": "realtime",
+      "source": "Chat, notifications, voice presence, calls and ticket subscriptions",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Enable only the required realtime tables and verify authenticated subscriptions."
+    },
+    {
+      "capability": "ai_provider",
+      "source": "Lovable AI Gateway streaming helper conversations",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Retain the existing AI Gateway integration and verify the helper flow."
+    },
+    {
+      "capability": "gif_provider",
+      "source": "GIPHY search and trending through a server function",
+      "outcome": "preserve",
+      "status": "pending_secret",
+      "next_action": "Retain GIPHY and request its API key securely before live verification."
+    },
+    {
+      "capability": "developer_tools",
+      "source": "Developer session, administration, moderation and audit interfaces",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Preserve protected developer tooling without exposing credentials or privileged data."
+    },
+    {
+      "capability": "public_endpoints",
+      "source": "No API or webhook route files detected in the repository route listing",
+      "outcome": "preserve",
+      "status": "not_detected",
+      "next_action": "Recheck call sites during migration; no external callback cutover is currently indicated."
+    },
+    {
+      "capability": "schedules",
+      "source": "Cron authorization helper detected, but no scheduled route detected",
+      "outcome": "inspect",
+      "status": "in_progress",
+      "next_action": "Inspect cron-auth references before deciding whether a schedule needs recreation."
+    },
+    {
+      "capability": "secrets",
+      "source": "GIPHY_API_KEY, DEV_USERNAME, DEV_PASSWORD and DEV_SESSION_SECRET references; no values inspected",
+      "outcome": "preserve",
+      "status": "pending_secret",
+      "next_action": "Request only required user-owned secrets through the secure secret flow immediately before verification."
+    },
+    {
+      "capability": "cutover",
+      "source": "Repository-only source with no published URL or external callbacks supplied",
+      "outcome": "pending",
+      "status": "pending",
+      "next_action": "Publish only after user review and verify any supplied external service callbacks."
+    },
+    {
+      "capability": "verification",
+      "source": "Source tests and application routes",
+      "outcome": "verify",
+      "status": "pending",
+      "next_action": "Run build checks and tests, then exercise public and authenticated browser flows and representative data writes."
+    }
+  ]
+}
