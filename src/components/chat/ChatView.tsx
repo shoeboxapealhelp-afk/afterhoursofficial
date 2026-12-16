@@ -329,7 +329,7 @@ function Bubble({ message: m, mine, grouped, showName, profile, customRole, clai
       </div>
       <div className="flex shrink-0 items-center self-center opacity-100 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0">
         <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Reply to message" title="Reply to message" onClick={onReply}><Reply className="size-4" /></Button>
-        {m.coin_amount === null && <ForwardMessageDialog message={m} sourceKind={kind} sourceId={chatId} uid={uid} onSent={onSent} />}
+        {m.coin_amount === null && !m.image_paths.length && <ForwardMessageDialog message={m} sourceKind={kind} sourceId={chatId} uid={uid} onSent={onSent} />}
         {canManage && <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={isPinned ? "Unpin message" : "Pin message"} title={isPinned ? "Unpin message" : "Pin message"} onClick={onPin}>{isPinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}</Button>}
       </div>
     </li>
