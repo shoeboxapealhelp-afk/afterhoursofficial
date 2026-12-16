@@ -64,6 +64,13 @@
       "when": 1797416673522,
       "tag": "0008_patch_82_staff_applications",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797416700584,
+      "tag": "0009_patch_82_ticket_claiming",
+      "breakpoints": true
     }
   ]
 }

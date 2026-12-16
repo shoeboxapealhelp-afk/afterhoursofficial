@@ -194,6 +194,8 @@ export type Database = {
       arcade_tickets: {
         Row: {
           amount: number
+          claimed_at: string | null
+          claimed_by_user_id: string | null
           created_at: string
           id: string
           kind: string
@@ -208,6 +210,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount?: number
+          claimed_at?: string | null
+          claimed_by_user_id?: string | null
           created_at?: string
           id?: string
           kind: string
@@ -221,6 +225,8 @@ export type Database = {
         }
         Update: {
           amount?: number
+          claimed_at?: string | null
+          claimed_by_user_id?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -233,6 +239,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "arcade_tickets_claimed_by_user_id_fkey"
+            columns: ["claimed_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "arcade_tickets_user_id_fkey"
             columns: ["user_id"]
@@ -1572,6 +1585,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      arcade_staff_upload_path: {
+        Args: { _extension: string; _ticket: string }
+        Returns: string
+      }
       arcade_sync_debt_badge: { Args: { _uid: string }; Returns: undefined }
       boost_group: { Args: { _gid: string }; Returns: undefined }
       boost_group_quantity: {
@@ -1584,6 +1601,7 @@ export type Database = {
         Returns: boolean
       }
       check_email_ban: { Args: { _email: string }; Returns: Json }
+      claim_arcade_ticket: { Args: { _ticket: string }; Returns: undefined }
       create_group: {
         Args: {
           _category: string
