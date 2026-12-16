@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Bell, CircleDollarSign, Compass, Crown, Dices, HeartHandshake, Home, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, ScrollText, Settings, Ticket, UserRound, Users } from "lucide-react";

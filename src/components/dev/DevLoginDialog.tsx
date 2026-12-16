@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { devLogin } from "@/lib/dev/dev.functions";
-import { supabase } from "@/integrations/supabase/client";
 import { useDevSession } from "@/lib/dev/DevSession";
 import { PATCH_VERSION } from "@/lib/version";
 

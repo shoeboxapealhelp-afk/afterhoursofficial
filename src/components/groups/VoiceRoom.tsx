@@ -9,6 +9,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { useProfiles } from "@/lib/data";
 import { shouldInitiate, STUN_SERVERS } from "@/lib/voice";
 import { useGroupMedia } from "@/hooks/use-group-media";
+import { useAuth } from "@/lib/auth";
 
 type Signal = { from: string; to: string; sdp?: RTCSessionDescriptionInit; candidate?: RTCIceCandidateInit };
 
