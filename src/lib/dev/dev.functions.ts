@@ -23,32 +23,15 @@ const str = (v: unknown, max: number, name: string) => {
   return s;
 };
 
-const DEV_AUTO_LOGIN_EMAIL = "rupertamazing476@gmail.com";
-
 export const devLogin = createServerFn({ method: "POST" })
-  .inputValidator((i: { username: string; password: string }) => ({
-    username: String(i?.username ?? "").slice(0, 100),
-    password: String(i?.password ?? "").slice(0, 200),
-  }))
-  .handler(async ({ data }) => {
-    await new Promise((r) => setTimeout(r, 400)); // slow down guessing
-    const ok = await checkDevCredentials(data.username, data.password);
-    if (!ok) {
-      await audit("dev_login_failed", null);
-      return { ok: false as const, error: "Incorrect developer credentials." };
-    }
-    await audit("dev_login", null);
-    // Mint a one-time sign-in token for the developer's own account so the
-    // panel opens already signed in. Silently skipped if the account is absent.
-    let loginTokenHash: string | null = null;
-    try {
-      const db = await admin();
-      const { data: link, error } = await db.auth.admin.generateLink({ type: "magiclink", email: DEV_AUTO_LOGIN_EMAIL });
-      if (!error && link.properties?.hashed_token) loginTokenHash = link.properties.hashed_token;
-    } catch {
-      /* auto-login is best-effort */
-    }
-    return { ok: true as const, ...(await issueDevToken()), loginTokenHash };
+  .middleware([requireSupabaseAuth])
+  .inputValidator((_input: unknown) => ({}))
+  .handler(async ({ context }) => {
+    const { data: isAdmin, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (error) throw new Error("Could not verify administrator access");
+    if (!isAdmin) return { ok: false as const, error: "Administrator access required." };
+    await audit("dev_login", context.userId);
+    return { ok: true as const, ...(await issueDevToken()) };
   });
 
 export const devRefresh = createServerFn({ method: "POST" })
@@ -108,16 +91,17 @@ export const devModerate = createServerFn({ method: "POST" })
     await audit(`moderate_${data.action}`, data.userId, { reason, expires });
     // Permanent developer bans delete the account and block the email from returning.
     if (data.action === "ban" && !expires) {
-      const { data: u } = await db.auth.admin.getUserById(data.userId);
-      const email = u.user?.email?.toLowerCase();
+      const { getIdentity } = await import("../identity.server");
+      const identity = getIdentity();
+      const account = await identity.getUser(data.userId);
+      const email = account.email?.toLowerCase();
       if (email) {
         const { data: prof } = await db.from("profiles").select("username").eq("id", data.userId).maybeSingle();
         await db.from("banned_emails").upsert({ email, username: prof?.username ?? null, reason });
       }
       await new Promise((r) => setTimeout(r, 9000)); // let the client show the ban notice first
-      const { error: delErr } = await db.auth.admin.deleteUser(data.userId);
-      if (delErr) throw new Error("Ban recorded, but the account could not be deleted");
-      await audit("account_deleted_perm_ban", data.userId, { email });
+      await identity.deleteUser(data.userId);
+      await audit("account_deleted_perm_ban", data.userId, { email: email ?? null });
       return { ok: true, deleted: true };
     }
     return { ok: true };
@@ -266,7 +250,7 @@ export const devAuditLog = createServerFn({ method: "POST" })
     return rows ?? [];
   });
 
-const KNOWN_SECRETS = ["DEV_USERNAME", "DEV_PASSWORD", "DEV_SESSION_SECRET", "GIPHY_API_KEY"] as const;
+const KNOWN_SECRETS = ["DEV_SESSION_SECRET", "GIPHY_API_KEY"] as const;
 
 /** Reports which secrets are configured. Never returns values. */
 export const devSecretStatus = createServerFn({ method: "POST" })
