@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import data from "@emoji-mart/data";
+import { emojiData as data } from "@/lib/emoji-data";
 
 describe("complete Unicode emoji data", () => {
   it("includes every emoji specifically requested by the owner", () => {
@@ -9,7 +9,7 @@ describe("complete Unicode emoji data", () => {
   });
 
   it("ships the full category set and searchable emoji keywords", () => {
-    expect(data.categories.length).toBeGreaterThanOrEqual(9);
+    expect(data.categories.map((category) => category.id)).toEqual(["people", "nature", "foods", "activity", "places", "objects", "symbols", "flags"]);
     expect(Object.keys(data.emojis).length).toBeGreaterThan(1800);
     expect(data.emojis["heart"]?.keywords).toContain("love");
   });

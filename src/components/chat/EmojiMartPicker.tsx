@@ -1,12 +1,12 @@
 import Picker from "@emoji-mart/react";
-import data from "@emoji-mart/data";
+import { emojiData } from "@/lib/emoji-data";
 
 type EmojiSelection = { native?: string };
 
 export default function EmojiMartPicker({ onPick }: { onPick: (emoji: string) => void }) {
   return (
     <Picker
-      data={data}
+      data={emojiData}
       theme="dark"
       locale="en"
       set="native"
