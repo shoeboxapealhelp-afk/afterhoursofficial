@@ -17,7 +17,7 @@ function AuthedLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const onSetup = pathname === "/setup";
-  const fullHeight = pathname.startsWith("/messages/") || /^\/groups\/[^/]+/.test(pathname);
+  const fullHeight = pathname.startsWith("/messages/") || /^\/groups\/[^/]+(?:\/perks)?$/.test(pathname);
 
   useEffect(() => {
     if (me && !me.onboarded && !onSetup) navigate({ to: "/setup", replace: true });
