@@ -415,6 +415,9 @@ export type Database = {
           coin_claimed_by: string | null
           conversation_id: string
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edited_at: string | null
           forwarded_from_author: string | null
           gif_url: string | null
           id: string
@@ -430,6 +433,9 @@ export type Database = {
           coin_claimed_by?: string | null
           conversation_id: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
           forwarded_from_author?: string | null
           gif_url?: string | null
           id?: string
@@ -444,6 +450,9 @@ export type Database = {
           coin_claimed_by?: string | null
           conversation_id?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
           forwarded_from_author?: string | null
           gif_url?: string | null
           id?: string
@@ -779,6 +788,9 @@ export type Database = {
           coin_claimed_at: string | null
           coin_claimed_by: string | null
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edited_at: string | null
           forwarded_from_author: string | null
           gif_url: string | null
           group_id: string
@@ -794,6 +806,9 @@ export type Database = {
           coin_claimed_at?: string | null
           coin_claimed_by?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
           forwarded_from_author?: string | null
           gif_url?: string | null
           group_id: string
@@ -808,6 +823,9 @@ export type Database = {
           coin_claimed_at?: string | null
           coin_claimed_by?: string | null
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
           forwarded_from_author?: string | null
           gif_url?: string | null
           group_id?: string
@@ -1795,6 +1813,10 @@ export type Database = {
         }
         Returns: string
       }
+      delete_chat_message: {
+        Args: { _kind: string; _message_id: string }
+        Returns: undefined
+      }
       delete_group: {
         Args: { _confirm_name: string; _gid: string }
         Returns: undefined
@@ -1808,6 +1830,10 @@ export type Database = {
         Returns: undefined
       }
       deny_partner_request: { Args: { _request: string }; Returns: undefined }
+      edit_chat_message: {
+        Args: { _body: string; _kind: string; _message_id: string }
+        Returns: undefined
+      }
       end_my_staff_sessions: {
         Args: Record<PropertyKey, never>
         Returns: undefined
