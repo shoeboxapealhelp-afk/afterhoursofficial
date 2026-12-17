@@ -21,6 +21,7 @@ const forwardSchema = z.object({
 });
 const coinSchema = targetSchema.extend({ amount: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) });
 const acceptSchema = z.object({ kind: z.enum(["dm", "group"]), messageId: z.string().uuid() });
+const editSchema = acceptSchema.extend({ body: z.string().trim().min(1).max(2000) });
 
 export const sendChatMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -92,6 +93,31 @@ export const acceptChatCoins = createServerFn({ method: "POST" })
     });
     if (error) throw new Error(error.message);
     return result as { amount: number | string; balance: number | string; message_id: string };
+  });
+
+export const editChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value: unknown) => editSchema.parse(value))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.rpc("edit_chat_message", {
+      _kind: data.kind,
+      _message_id: data.messageId,
+      _body: data.body,
+    });
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
+export const deleteChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((value: unknown) => acceptSchema.parse(value))
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.rpc("delete_chat_message", {
+      _kind: data.kind,
+      _message_id: data.messageId,
+    });
+    if (error) throw new Error(error.message);
+    return true;
   });
 
 export const chatCoinBalance = createServerFn({ method: "GET" })
