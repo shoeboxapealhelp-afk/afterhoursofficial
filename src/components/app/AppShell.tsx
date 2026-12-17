@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bell, Compass, Crown, Dices, HeartHandshake, Home, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, ScrollText, Settings, Ticket, UserRound, Users, WalletCards } from "lucide-react";
+import { Bell, ClipboardCheck, Compass, Crown, Dices, HeartHandshake, Home, LogOut, MessagesSquare, PanelLeftClose, PanelLeftOpen, ScrollText, Settings, Ticket, UserRound, Users, WalletCards } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth, useMyProfile, usePremiumLive } from "@/lib/auth";
 import { useConversations } from "@/lib/data";
@@ -24,6 +24,7 @@ const NAV = [
   { to: "/profile", label: "Profile", icon: UserRound },
   { to: "/settings", label: "Settings", icon: Settings },
   { to: "/dev-logs", label: "Dev Logs", icon: ScrollText },
+  { to: "/apply", label: "Moderator Applications", icon: ClipboardCheck },
   { to: "/nour", label: "NourGroup", icon: HeartHandshake },
   { to: "/gamble", label: "AfterHours Gamble", icon: Dices },
   { to: "/tickets", label: "Tickets", icon: Ticket },

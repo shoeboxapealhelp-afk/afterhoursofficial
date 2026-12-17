@@ -56,6 +56,21 @@ export const devListUsers = createServerFn({ method: "POST" })
     const { data: users, error } = await q;
     if (error) throw new Error("Could not load users");
     const ids = (users ?? []).map((u) => u.id);
+    const emails = new Map<string, string | null>();
+    const { getIdentity } = await import("../identity.server");
+    const identity = getIdentity();
+    for (let index = 0; index < ids.length; index += 6) {
+      const chunk = ids.slice(index, index + 6);
+      const accounts = await Promise.all(chunk.map(async (id) => {
+        try {
+          const account = await identity.getUser(id);
+          return [id, account.email ?? null] as const;
+        } catch {
+          return [id, null] as const;
+        }
+      }));
+      for (const [id, email] of accounts) emails.set(id, email);
+    }
     const [{ data: prem }, { data: badges }, { data: mods }] = await Promise.all([
       db.from("premium_entitlements").select("user_id,active").in("user_id", ids),
       db.from("user_badges").select("user_id,badge_id,granted_at").in("user_id", ids),
@@ -66,6 +81,7 @@ export const devListUsers = createServerFn({ method: "POST" })
       const active = (mods ?? []).filter((m) => m.target_user_id === u.id && (!m.expires_at || new Date(m.expires_at).getTime() > now));
       return {
         ...u,
+        email: emails.get(u.id) ?? null,
         premium: !!prem?.find((p) => p.user_id === u.id && p.active),
         badges: (badges ?? []).filter((b) => b.user_id === u.id).map((b) => ({ badge_id: b.badge_id, granted_at: b.granted_at })),
         status: active.some((m) => m.action === "ban") ? "banned" : active.length ? "restricted" : "active",
