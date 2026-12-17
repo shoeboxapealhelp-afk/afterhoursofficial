@@ -347,18 +347,35 @@ function Bubble({ message: m, mine, grouped, showName, profile, customRole, clai
               <span className="min-w-0"><span className="block truncate text-[11px] font-semibold">{replyProfile?.display_name ?? "Member"}</span><span className="block max-w-60 truncate text-[11px]">{messagePreview(replyTo)}</span></span>
             </button>
           )}
-          {m.coin_amount !== null ? <CoinGift messageId={m.id} kind={kind} chatId={chatId} amount={m.coin_amount} senderId={m.sender_id} claimedBy={m.coin_claimed_by} claimerName={m.coin_claimed_by ? claimerProfile?.display_name : undefined} uid={uid} mine={mine} /> : <>
+          {editing ? (
+            <div className="w-64 max-w-full space-y-2">
+              <Textarea value={editBody} onChange={(event) => setEditBody(event.target.value)} maxLength={2000} rows={3} aria-label="Edit message" />
+              <div className="flex justify-end gap-2">
+                <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+                <Button type="button" size="sm" variant="gold" disabled={!editBody.trim() || editMutation.isPending} onClick={() => editMutation.mutate(editBody.trim())}>Save edit</Button>
+              </div>
+            </div>
+          ) : deleted ? <p className="text-sm italic text-muted-foreground">Message deleted</p> : m.coin_amount !== null ? <CoinGift messageId={m.id} kind={kind} chatId={chatId} amount={m.coin_amount} senderId={m.sender_id} claimedBy={m.coin_claimed_by} claimerName={m.coin_claimed_by ? claimerProfile?.display_name : undefined} uid={uid} mine={mine} /> : <>
             <ChatImages paths={m.image_paths} />
             {m.gif_url && (safeGif ? <img src={safeGif} alt="GIF" width={480} height={270} loading="lazy" className="max-h-56 rounded-lg object-contain" onError={(event) => { event.currentTarget.replaceWith(Object.assign(document.createElement("span"), { textContent: "GIF unavailable", className: "text-xs text-muted-foreground" })); }} /> : <span className="text-xs text-muted-foreground">GIF unavailable</span>)}
             {m.body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.body.split(/(:boost_(?:rocket|party|heart):)/g).map((part, index) => { const emoji = BOOST_EMOJIS.find((item) => item.code === part); return emoji ? <span key={index} className="boost-emoji" title={emoji.label}>{emoji.glyph}</span> : part; })}</p>}
           </>}
         </div>
+        {m.edited_at && !deleted && <span className="px-1 text-[10px] text-muted-foreground">Edited</span>}
       </div>
-      <div className="flex shrink-0 items-center self-center opacity-100 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0">
+      {!deleted && <div className="flex shrink-0 items-center self-center opacity-100 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0">
         <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Reply to message" title="Reply to message" onClick={onReply}><Reply className="size-4" /></Button>
         {m.coin_amount === null && !m.image_paths.length && <ForwardMessageDialog message={m} sourceKind={kind} sourceId={chatId} uid={uid} onSent={onSent} />}
+        {mayEdit && <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Edit message" title="Edit message" onClick={() => { setEditBody(m.body); setEditing(true); }}><Pencil className="size-4" /></Button>}
+        {mayDelete && <Button type="button" variant="ghost" size="icon" className="size-8 text-destructive" aria-label="Delete message" title="Delete message" onClick={() => setConfirmDelete(true)}><Trash2 className="size-4" /></Button>}
         {canManage && <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={isPinned ? "Unpin message" : "Pin message"} title={isPinned ? "Unpin message" : "Pin message"} onClick={onPin}>{isPinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}</Button>}
-      </div>
+      </div>}
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Delete this message?</AlertDialogTitle><AlertDialogDescription>The text and attachments will be removed. A “Message deleted” placeholder remains so replies stay understandable.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" disabled={deleteMutation.isPending} onClick={(event) => { event.preventDefault(); deleteMutation.mutate(); }}>Delete message</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </li>
   );
 }
