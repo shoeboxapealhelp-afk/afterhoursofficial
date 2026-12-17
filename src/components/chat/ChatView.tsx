@@ -6,7 +6,7 @@ import { useIsPremium } from "@/lib/auth";
 import { BOOST_EMOJIS } from "@/lib/boosts";
 import { BoostCelebration } from "@/components/groups/BoostCelebration";
 import { toast } from "sonner";
-import { AlertCircle, CornerUpLeft, Forward, Loader2, Pin, PinOff, Reply, RotateCw, Search, SendHorizontal, X } from "lucide-react";
+import { AlertCircle, CornerUpLeft, Forward, Loader2, Pencil, Pin, PinOff, Reply, RotateCw, Search, SendHorizontal, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,11 +23,12 @@ import { GroupPins, useGroupPins } from "@/components/groups/GroupPins";
 import { roleColorClass, useGroupCustomRoles, type GroupCustomRole } from "@/hooks/use-group-custom-roles";
 import { useServerFn } from "@tanstack/react-start";
 import { respondToHelper } from "@/lib/helper.functions";
-import { sendChatMessage } from "@/lib/chat.functions";
+import { deleteChatMessage, editChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MESSAGE_COLUMNS, messagePreview, type ChatKind, type ChatMessage } from "@/lib/chat-message";
 import ReactMarkdown from "react-markdown";
 import { clockTime, errMsg, GIF_URL_RE, useProfiles, type PublicProfile } from "@/lib/data";
 import { cn } from "@/lib/utils";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
 type Pending = { tempId: string; body: string; gif_url: string | null; replyTo: ChatMessage | null; status: "sending" | "failed"; error?: string };
 const PAGE = 40;
@@ -55,6 +56,14 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0, canManage = 
   const media = useGroupMedia(kind === "group" ? id : "", boostCount);
   const premium = useIsPremium(uid);
   const customRoles = useGroupCustomRoles(id, kind === "group" && boostCount >= 8);
+  const staff = useQuery({
+    queryKey: ["my-staff-role", uid],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("user_roles").select("id").eq("user_id", uid).in("role", ["admin", "moderator"]).limit(1);
+      if (error) throw error;
+      return !!data?.length;
+    },
+  });
   const pins = useGroupPins(id, kind === "group");
   const booster = useQuery({ queryKey: ["group-booster", id, uid], enabled: kind === "group", refetchInterval: 5000, queryFn: async () => {
     const { data, error } = await supabase.from("group_boosts").select("user_id").eq("group_id", id).eq("user_id", uid).maybeSingle();
@@ -257,7 +266,7 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0, canManage = 
                   if (error) toast.error(error.message);
                   else await qc.invalidateQueries({ queryKey: ["group-pins", id] });
                 };
-                return <Bubble key={message.id} message={message} mine={message.sender_id === uid} grouped={!!grouped} showName={kind === "group"} profile={profile} customRole={customRoles.data?.byUser[message.sender_id]} claimerProfile={message.coin_claimed_by ? profiles?.[message.coin_claimed_by] : undefined} replyTo={replyTo} replyProfile={replyTo ? profiles?.[replyTo.sender_id] : undefined} kind={kind} chatId={id} uid={uid} highlighted={highlighted === message.id} canManage={kind === "group" && canManage} isPinned={isPinned} onPin={togglePin} onReply={() => startReply(message)} onJump={jumpToMessage} onSent={refreshMessages} />;
+                return <Bubble key={message.id} message={message} mine={message.sender_id === uid} grouped={!!grouped} showName={kind === "group"} profile={profile} customRole={customRoles.data?.byUser[message.sender_id]} claimerProfile={message.coin_claimed_by ? profiles?.[message.coin_claimed_by] : undefined} replyTo={replyTo} replyProfile={replyTo ? profiles?.[replyTo.sender_id] : undefined} kind={kind} chatId={id} uid={uid} highlighted={highlighted === message.id} canManage={kind === "group" && canManage} canDeleteOthers={canManage || !!staff.data} isPinned={isPinned} onPin={togglePin} onReply={() => startReply(message)} onJump={jumpToMessage} onSent={refreshMessages} />;
               })}
               {pending.map((item) => (
                 <li key={item.tempId} className="flex flex-col items-end">
@@ -305,8 +314,26 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0, canManage = 
   );
 }
 
-function Bubble({ message: m, mine, grouped, showName, profile, customRole, claimerProfile, replyTo, replyProfile, kind, chatId, uid, highlighted, canManage, isPinned, onPin, onReply, onJump, onSent }: { message: ChatMessage; mine: boolean; grouped: boolean; showName: boolean; profile?: PublicProfile | undefined; customRole?: GroupCustomRole | undefined; claimerProfile?: PublicProfile | undefined; replyTo?: ChatMessage | undefined; replyProfile?: PublicProfile | undefined; kind: ChatKind; chatId: string; uid: string; highlighted: boolean; canManage: boolean; isPinned: boolean; onPin: () => void; onReply: () => void; onJump: (id: string) => void; onSent: () => void }) {
+function Bubble({ message: m, mine, grouped, showName, profile, customRole, claimerProfile, replyTo, replyProfile, kind, chatId, uid, highlighted, canManage, canDeleteOthers, isPinned, onPin, onReply, onJump, onSent }: { message: ChatMessage; mine: boolean; grouped: boolean; showName: boolean; profile?: PublicProfile | undefined; customRole?: GroupCustomRole | undefined; claimerProfile?: PublicProfile | undefined; replyTo?: ChatMessage | undefined; replyProfile?: PublicProfile | undefined; kind: ChatKind; chatId: string; uid: string; highlighted: boolean; canManage: boolean; canDeleteOthers: boolean; isPinned: boolean; onPin: () => void; onReply: () => void; onJump: (id: string) => void; onSent: () => void }) {
   const safeGif = m.gif_url && GIF_URL_RE.test(m.gif_url) ? m.gif_url : null;
+  const edit = useServerFn(editChatMessage);
+  const remove = useServerFn(deleteChatMessage);
+  const [editing, setEditing] = useState(false);
+  const [editBody, setEditBody] = useState(m.body);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const editMutation = useMutation({
+    mutationFn: (body: string) => edit({ data: { kind, messageId: m.id, body } }),
+    onSuccess: () => { setEditing(false); onSent(); },
+    onError: (error) => toast.error(error.message),
+  });
+  const deleteMutation = useMutation({
+    mutationFn: () => remove({ data: { kind, messageId: m.id } }),
+    onSuccess: () => { setConfirmDelete(false); onSent(); },
+    onError: (error) => toast.error(error.message),
+  });
+  const deleted = !!m.deleted_at;
+  const mayEdit = mine && !deleted && m.coin_amount === null;
+  const mayDelete = (mine || canDeleteOthers) && !deleted && m.coin_amount === null;
   return (
     <li id={`msg-${m.id}`} className={cn("group flex scroll-mt-24 gap-1 rounded-xl transition-shadow sm:gap-2", mine ? "justify-end" : "justify-start", !grouped && "pt-3", highlighted && "ring-2 ring-gold ring-offset-2 ring-offset-background")}>
       {!mine && showName && <div className="w-8 shrink-0">{!grouped && profile?.username && <Link to="/u/$username" params={{ username: profile.username }} aria-label={`Open ${profile.display_name}'s profile`}><UserAvatar path={profile.avatar_path} name={profile.display_name} size="xs" className="size-8" /></Link>}</div>}
@@ -320,18 +347,35 @@ function Bubble({ message: m, mine, grouped, showName, profile, customRole, clai
               <span className="min-w-0"><span className="block truncate text-[11px] font-semibold">{replyProfile?.display_name ?? "Member"}</span><span className="block max-w-60 truncate text-[11px]">{messagePreview(replyTo)}</span></span>
             </button>
           )}
-          {m.coin_amount !== null ? <CoinGift messageId={m.id} kind={kind} chatId={chatId} amount={m.coin_amount} senderId={m.sender_id} claimedBy={m.coin_claimed_by} claimerName={m.coin_claimed_by ? claimerProfile?.display_name : undefined} uid={uid} mine={mine} /> : <>
+          {editing ? (
+            <div className="w-64 max-w-full space-y-2">
+              <Textarea value={editBody} onChange={(event) => setEditBody(event.target.value)} maxLength={2000} rows={3} aria-label="Edit message" />
+              <div className="flex justify-end gap-2">
+                <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+                <Button type="button" size="sm" variant="gold" disabled={!editBody.trim() || editMutation.isPending} onClick={() => editMutation.mutate(editBody.trim())}>Save edit</Button>
+              </div>
+            </div>
+          ) : deleted ? <p className="text-sm italic text-muted-foreground">Message deleted</p> : m.coin_amount !== null ? <CoinGift messageId={m.id} kind={kind} chatId={chatId} amount={m.coin_amount} senderId={m.sender_id} claimedBy={m.coin_claimed_by} claimerName={m.coin_claimed_by ? claimerProfile?.display_name : undefined} uid={uid} mine={mine} /> : <>
             <ChatImages paths={m.image_paths} />
             {m.gif_url && (safeGif ? <img src={safeGif} alt="GIF" width={480} height={270} loading="lazy" className="max-h-56 rounded-lg object-contain" onError={(event) => { event.currentTarget.replaceWith(Object.assign(document.createElement("span"), { textContent: "GIF unavailable", className: "text-xs text-muted-foreground" })); }} /> : <span className="text-xs text-muted-foreground">GIF unavailable</span>)}
             {m.body && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{m.body.split(/(:boost_(?:rocket|party|heart):)/g).map((part, index) => { const emoji = BOOST_EMOJIS.find((item) => item.code === part); return emoji ? <span key={index} className="boost-emoji" title={emoji.label}>{emoji.glyph}</span> : part; })}</p>}
           </>}
         </div>
+        {m.edited_at && !deleted && <span className="px-1 text-[10px] text-muted-foreground">Edited</span>}
       </div>
-      <div className="flex shrink-0 items-center self-center opacity-100 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0">
+      {!deleted && <div className="flex shrink-0 items-center self-center opacity-100 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0">
         <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Reply to message" title="Reply to message" onClick={onReply}><Reply className="size-4" /></Button>
         {m.coin_amount === null && !m.image_paths.length && <ForwardMessageDialog message={m} sourceKind={kind} sourceId={chatId} uid={uid} onSent={onSent} />}
+        {mayEdit && <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Edit message" title="Edit message" onClick={() => { setEditBody(m.body); setEditing(true); }}><Pencil className="size-4" /></Button>}
+        {mayDelete && <Button type="button" variant="ghost" size="icon" className="size-8 text-destructive" aria-label="Delete message" title="Delete message" onClick={() => setConfirmDelete(true)}><Trash2 className="size-4" /></Button>}
         {canManage && <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={isPinned ? "Unpin message" : "Pin message"} title={isPinned ? "Unpin message" : "Pin message"} onClick={onPin}>{isPinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}</Button>}
-      </div>
+      </div>}
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent>
+          <AlertDialogHeader><AlertDialogTitle>Delete this message?</AlertDialogTitle><AlertDialogDescription>The text and attachments will be removed. A “Message deleted” placeholder remains so replies stay understandable.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground" disabled={deleteMutation.isPending} onClick={(event) => { event.preventDefault(); deleteMutation.mutate(); }}>Delete message</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </li>
   );
 }

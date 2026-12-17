@@ -3,7 +3,7 @@ import { boostCapacity, boostPerks } from "@/lib/boosts";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Copy, Globe, Info, Link2, Loader2, Lock, Minus, MoreHorizontal, Plus, Rocket } from "lucide-react";
+import { ArrowLeft, Copy, Globe, Info, Link2, Loader2, Lock, Minus, MoreHorizontal, Plus, Rocket, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -351,6 +351,7 @@ function GroupDetails({ hasPassword, g, members, myRole, uid, onChanged, onLeave
           </ul>
         </section>
       )}
+      {canManage && <Button asChild variant="gold" className="w-full"><Link to="/groups/$id/perks" params={{ id: g.id }}><Sparkles />Perks & customization</Link></Button>}
       {myRole && myRole !== "owner" && <Button variant="outline" className="w-full" onClick={onLeave}>Leave room</Button>}
       {myRole === "owner" && <GroupSettingsDialog key={g.id + g.name + g.visibility} g={g} hasPassword={hasPassword} onSaved={onChanged} />}
       {myRole === "owner" && <p className="text-xs text-muted-foreground">You own this room. Owners can't leave it, but can delete it from Edit room.</p>}

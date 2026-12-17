@@ -56,6 +56,7 @@ export function UsersTool() {
                 <span className="min-w-0 truncate">
                   <span className="font-medium">{u.display_name}</span>{" "}
                   <span className="text-muted-foreground">@{u.username}</span>
+                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">{u.email ?? "Sign-in email unavailable"}</span>
                 </span>
                 <span className="flex shrink-0 gap-1 text-[10px] uppercase tracking-wide">
                   {u.premium && <span className="rounded bg-gold-soft px-1.5 py-0.5 text-gold">Premium</span>}
@@ -99,7 +100,7 @@ function UserActions({ user, onChanged }: { user: U; onChanged: () => void }) {
 
   return (
     <section className="space-y-4 rounded-lg border p-4 fade-up" aria-label={`Actions for ${user.username}`}>
-      <p className="font-medium">@{user.username}</p>
+      <div><p className="font-medium">@{user.username}</p><p className="mt-1 text-sm text-muted-foreground">Sign-in email: <span className="font-medium text-foreground">{user.email ?? "Unavailable"}</span></p></div>
       <div className="space-y-2">
         <Label htmlFor="mod-reason">Moderation reason</Label>
         <Textarea id="mod-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Required for any action" />
