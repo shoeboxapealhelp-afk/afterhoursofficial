@@ -6,7 +6,7 @@ export const devGroupList = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: { token: string }) => i)
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "groups");
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const { data: groups, error } = await db.from('groups').select('id,name,custom_id,owner_id,visibility,boost_count,partnered').order('created_at', { ascending: false });
     if (error) throw new Error('Could not load groups');
@@ -37,7 +37,7 @@ export const devGroupMessages = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: { token: string; groupId: string; reason: string; before?: string | undefined }) => i)
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "group-checker");
     if (typeof data.reason !== 'string' || data.reason.trim().length < 10 || data.reason.length > 500) throw new Error('Provide an investigation reason of 10–500 characters');
     const { supabaseAdmin: db } = await import('@/integrations/supabase/client.server');
     const { data: group, error: groupError } = await db.from('groups').select('id,name,custom_id').eq('custom_id', data.groupId.trim().replace(/^#/, '')).maybeSingle();

@@ -31,7 +31,16 @@ export async function issueDevToken(userId: string) {
   return { token: `${payload}.${await hmac(payload)}`, expiresAt: exp };
 }
 
-export async function verifyDevToken(token: unknown, userId: string) {
+export async function verifyDevToken(token: unknown, userId: string, permission?: string) {
+  if (permission && typeof token === "string" && token.startsWith("mod:")) {
+    const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
+    const [{ data: access, error }, { data: session, error: sessionError }] = await Promise.all([
+      db.rpc("staff_has_permission", { _uid: userId, _permission: permission }),
+      db.from("staff_sessions").select("id").eq("id", token.slice(4)).eq("user_id", userId).eq("panel", "mod").is("revoked_at", null).gte("last_activity", new Date(Date.now() - DEV_IDLE_MS).toISOString()).maybeSingle(),
+    ]);
+    if (error || sessionError || !access || !session) throw new Error("Moderator permission or active session required");
+    return;
+  }
   if (typeof token !== "string" || !token.includes(".")) throw new Error("Developer session expired");
   const [payload = "", sig = ""] = token.split(".");
   if (!safeEqual(sig, await hmac(payload))) throw new Error("Developer session expired");

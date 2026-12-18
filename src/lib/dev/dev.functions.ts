@@ -48,7 +48,7 @@ export const devListUsers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { q?: string }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "users");
     const db = await admin();
     let q = db.from("profiles").select("id,username,display_name,created_at,onboarded").order("created_at", { ascending: false }).limit(50);
     const term = (data.q ?? "").trim().replace(/[%,()]/g, "");
@@ -62,6 +62,7 @@ export const devListUsers = createServerFn({ method: "POST" })
     for (let index = 0; index < ids.length; index += 6) {
       const chunk = ids.slice(index, index + 6);
       const accounts = await Promise.all(chunk.map(async (id) => {
+        if (data.token.startsWith("mod:")) return [id, null] as const;
         try {
           const account = await identity.getUser(id);
           return [id, account.email ?? null] as const;
@@ -93,10 +94,16 @@ export const devModerate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string; action: "warn" | "restrict" | "ban"; reason: string; hours?: number }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "users");
     if (!["warn", "restrict", "ban"].includes(data.action)) throw new Error("Unsupported action");
     const reason = str(data.reason, 500, "Reason");
     if (!reason) throw new Error("A reason is required");
+    if (data.action === "ban" && !data.hours) {
+      const { permanentlyBanAccount } = await import("../permanent-ban.server");
+      return permanentlyBanAccount(data.userId, reason, context.userId);
+    }
+    const { data: targetRoot } = await context.supabase.rpc("is_root_admin", { _uid: data.userId });
+    if (targetRoot) throw new Error("The root administrator cannot be moderated");
     const db = await admin();
     const expires = data.hours && data.hours > 0 ? new Date(Date.now() + Math.min(data.hours, 24 * 365) * 3600_000).toISOString() : null;
     const { error } = await db.from("moderation_actions").insert({
@@ -110,21 +117,6 @@ export const devModerate = createServerFn({ method: "POST" })
       body: reason, link: "/settings",
     });
     await audit(`moderate_${data.action}`, data.userId, { reason, expires });
-    // Permanent developer bans delete the account and block the email from returning.
-    if (data.action === "ban" && !expires) {
-      const { getIdentity } = await import("../identity.server");
-      const identity = getIdentity();
-      const account = await identity.getUser(data.userId);
-      const email = account.email?.toLowerCase();
-      if (email) {
-        const { data: prof } = await db.from("profiles").select("username").eq("id", data.userId).maybeSingle();
-        await db.from("banned_emails").upsert({ email, username: prof?.username ?? null, reason });
-      }
-      await new Promise((r) => setTimeout(r, 9000)); // let the client show the ban notice first
-      await identity.deleteUser(data.userId);
-      await audit("account_deleted_perm_ban", data.userId, { email: email ?? null });
-      return { ok: true, deleted: true };
-    }
     return { ok: true };
   });
 
@@ -132,7 +124,7 @@ export const devKickFromGroup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string; groupId: string; reason: string }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "users");
     const reason = str(data.reason, 500, "Reason");
     const db = await admin();
     const { data: m } = await db.from("group_members").select("role").eq("group_id", data.groupId).eq("user_id", data.userId).maybeSingle();
@@ -148,7 +140,7 @@ export const devUserGroups = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "users");
     const db = await admin();
     const { data: rows } = await db.from("group_members").select("role, groups(id,name)").eq("user_id", data.userId);
     return (rows ?? []).map((r) => ({ role: r.role, id: r.groups?.id as string, name: r.groups?.name as string }));
@@ -158,7 +150,7 @@ export const devModerationLog = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "moderation");
     const db = await admin();
     const { data: rows } = await db.from("moderation_actions").select("*").order("created_at", { ascending: false }).limit(60);
     const ids = [...new Set((rows ?? []).map((r) => r.target_user_id))];
@@ -170,7 +162,7 @@ export const devRevokeModeration = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { id: string }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "moderation");
     const db = await admin();
     const { data: row, error } = await db.from("moderation_actions").update({ revoked_at: new Date().toISOString() }).eq("id", data.id).is("revoked_at", null).select().maybeSingle();
     if (error || !row) throw new Error("Could not revoke this action");
@@ -182,7 +174,7 @@ export const devListUserConversations = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "messages");
     const db = await admin();
     const { data: convs } = await db.from("conversations").select("id,user_a,user_b,last_message_at").or(`user_a.eq.${data.userId},user_b.eq.${data.userId}`).order("last_message_at", { ascending: false }).limit(30);
     const others = (convs ?? []).map((c) => (c.user_a === data.userId ? c.user_b : c.user_a));
@@ -197,7 +189,7 @@ export const devViewConversation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { conversationId: string; justification: string }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "messages");
     const justification = str(data.justification, 500, "Justification");
     if (justification.length < 10) throw new Error("Describe the report you are investigating (at least 10 characters)");
     const db = await admin();
@@ -243,7 +235,7 @@ export const devSetBadge = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string; badgeId: string; grant: boolean }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "users");
     const db = await admin();
     const { data: badge } = await db.from("badges").select("id").eq("id", data.badgeId).maybeSingle();
     if (!badge) throw new Error("Unknown badge");
@@ -259,7 +251,7 @@ export const devSetPremium = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string; grant: boolean }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "users");
     const db = await admin();
     const { error } = await db.from("premium_entitlements").upsert({ user_id: data.userId, active: !!data.grant, granted_by: "developer", granted_at: new Date().toISOString() });
     if (error) throw new Error("Could not update premium");
@@ -326,7 +318,7 @@ export const devSetBadgeTenure = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { userId: string; badgeId: string; grantedAt: string }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "users");
     const when = new Date(data.grantedAt);
     if (Number.isNaN(when.getTime())) throw new Error("Invalid date");
     if (when.getTime() > Date.now()) throw new Error("Grant date cannot be in the future");
@@ -353,7 +345,7 @@ export const devReports = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "reports");
     const db = await admin();
     const { data: rows, error } = await db.from("reports").select("*").order("created_at", { ascending: false }).limit(100);
     if (error) throw new Error("Could not load reports");
@@ -376,7 +368,7 @@ export const devResolveReport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i: T & { id: string; status: "accepted" | "denied" | "action_taken" }) => withToken(i))
   .handler(async ({ context, data }) => {
-    await verifyDevToken(data.token, context.userId);
+    await verifyDevToken(data.token, context.userId, "reports");
     if (!REPORT_STATUS_TEXT[data.status]) throw new Error("Invalid status");
     const db = await admin();
     const { data: cur } = await db.from("reports").select("category,requested_username,reporter_id,status").eq("id", data.id).single();
