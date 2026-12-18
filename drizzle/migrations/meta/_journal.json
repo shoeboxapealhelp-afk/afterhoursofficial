@@ -127,6 +127,13 @@
       "when": 1797513063729,
       "tag": "0017_chat_message_edit_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797576191684,
+      "tag": "0018_staff_governance_maintenance_deleted_accounts",
+      "breakpoints": true
     }
   ]
 }

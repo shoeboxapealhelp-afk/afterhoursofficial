@@ -1123,6 +1123,22 @@ export type Database = {
         }
         Relationships: []
       }
+      maintenance_test_accounts: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       moderation_actions: {
         Row: {
           action: string
@@ -1241,6 +1257,54 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      moderator_roster: {
+        Row: {
+          application_id: string | null
+          created_at: string
+          created_by: string
+          email: string
+          id: string
+          permissions: string[]
+          revoked_at: string | null
+          used_at: string | null
+          user_id: string | null
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          application_id?: string | null
+          created_at?: string
+          created_by: string
+          email: string
+          id?: string
+          permissions?: string[]
+          revoked_at?: string | null
+          used_at?: string | null
+          user_id?: string | null
+          username: string
+        }
+        Update: {
+          application_id?: string | null
+          created_at?: string
+          created_by?: string
+          email?: string
+          id?: string
+          permissions?: string[]
+          revoked_at?: string | null
+          used_at?: string | null
+          user_id?: string | null
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moderator_roster_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "moderator_applications"
             referencedColumns: ["id"]
           },
         ]
@@ -1418,6 +1482,8 @@ export type Database = {
           avatar_path: string | null
           bio: string
           created_at: string
+          deleted_at: string | null
+          deleted_number: number | null
           discoverable: boolean
           display_name: string
           id: string
@@ -1435,6 +1501,8 @@ export type Database = {
           avatar_path?: string | null
           bio?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_number?: number | null
           discoverable?: boolean
           display_name: string
           id: string
@@ -1451,6 +1519,8 @@ export type Database = {
           avatar_path?: string | null
           bio?: string
           created_at?: string
+          deleted_at?: string | null
+          deleted_number?: number | null
           discoverable?: boolean
           display_name?: string
           id?: string
@@ -1532,6 +1602,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      site_maintenance: {
+        Row: {
+          enabled: boolean
+          expected_back: string | null
+          id: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          expected_back?: string | null
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          enabled?: boolean
+          expected_back?: string | null
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       slot_spins: {
         Row: {
@@ -1803,6 +1898,10 @@ export type Database = {
       }
       check_email_ban: { Args: { _email: string }; Returns: Json }
       claim_arcade_ticket: { Args: { _ticket: string }; Returns: undefined }
+      claim_moderator_invitation: {
+        Args: { _email: string; _user: string }
+        Returns: undefined
+      }
       create_group: {
         Args: {
           _category: string
@@ -1941,6 +2040,15 @@ export type Database = {
         Args: { _color: string; _gid: string; _name: string; _role: string }
         Returns: string
       }
+      save_moderator_setup: {
+        Args: {
+          _application: string
+          _email: string
+          _user?: string
+          _username: string
+        }
+        Returns: string
+      }
       save_soundboard_clip: {
         Args: { _gid: string; _name: string; _path: string }
         Returns: string
@@ -1993,7 +2101,12 @@ export type Database = {
         Returns: undefined
       }
       shares_space: { Args: { _a: string; _b: string }; Returns: boolean }
+      site_access_allowed: { Args: { _uid: string }; Returns: boolean }
       spin_slots: { Args: { _bet: number }; Returns: Json }
+      staff_has_permission: {
+        Args: { _permission: string; _uid: string }
+        Returns: boolean
+      }
       staff_moderate: {
         Args: {
           _action: string
@@ -2022,6 +2135,7 @@ export type Database = {
         Returns: string
       }
       take_nour_quiz: { Args: { _answers: number[] }; Returns: string }
+      tombstone_banned_account: { Args: { _user: string }; Returns: number }
       unboost_group: { Args: { _gid: string }; Returns: undefined }
       unpin_group_message: {
         Args: { _group: string; _message: string }
@@ -2037,6 +2151,10 @@ export type Database = {
           _password: string
           _visibility: string
         }
+        Returns: undefined
+      }
+      update_moderator_access: {
+        Args: { _id: string; _permissions: string[]; _remove: boolean }
         Returns: undefined
       }
       username_available: { Args: { _username: string }; Returns: boolean }
