@@ -134,6 +134,13 @@
       "when": 1797576191684,
       "tag": "0018_staff_governance_maintenance_deleted_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797576257796,
+      "tag": "0019_enforce_moderator_tool_permissions",
+      "breakpoints": true
     }
   ]
 }
