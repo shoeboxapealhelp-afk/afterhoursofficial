@@ -18,6 +18,9 @@ import { SecretsTool } from "./tools/SecretsTool";
 import { NourTool } from "./tools/NourTool";
 import { ModeratorApplicationsTool } from "./tools/ModeratorApplicationsTool";
 
+import { MaintenanceTool } from "./tools/MaintenanceTool";
+import { ModeratorsTool } from "./tools/ModeratorsTool";
+
 const TOOLS = [
   { id: "partners", label: "Partner Requests", C: PartnerRequestsTool },
   { id: "groups", label: "Group List", C: GroupListTool },
@@ -33,6 +36,8 @@ const TOOLS = [
   { id: "nour", label: "NourGroup", C: NourTool },
   { id: "audit", label: "Audit", C: AuditTool },
   { id: "secrets", label: "Secrets", C: SecretsTool },
+  { id: "maintenance", label: "Maintenance", C: MaintenanceTool },
+  { id: "moderators", label: "Moderators", C: ModeratorsTool },
   { id: "applications", label: "Mod Applications", C: ModeratorApplicationsTool },
 ];
 
