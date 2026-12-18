@@ -13,6 +13,7 @@ import { DevSessionProvider } from "@/lib/dev/DevSession";
 import { DevOverlay } from "@/components/dev/DevPanel";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SiteAccessGate } from "@/components/SiteAccessGate";
 import { lovable } from "@/integrations/lovable-client";
 
 const getClientSessionFn = createServerFn({ method: "GET" }).handler(async () => {
@@ -116,8 +117,7 @@ function RootComponent() {
           <ThemeProvider>
             <DevSessionProvider>
               <TooltipProvider>
-                <Outlet />
-                <DevOverlay />
+                <SiteAccessGate><Outlet /><DevOverlay /></SiteAccessGate>
                 <Toaster position="top-center" />
               </TooltipProvider>
             </DevSessionProvider>

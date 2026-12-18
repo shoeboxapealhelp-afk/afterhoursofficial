@@ -57,5 +57,5 @@ export const devArcadeUpload = createServerFn({method:'POST'}).middleware([requi
  const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');const {data:upload,error}=await db.storage.from('ticket-images').createSignedUploadUrl(path);if(error)throw new Error(error.message);return {path,token:upload.token};
 });
 export const devArcadeEvents = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator((v:unknown)=>tokenSchema.extend({before:z.string().datetime().optional()}).parse(v)).handler(async({context,data})=>{
- await verifyDevToken(data.token,context.userId);const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');let query=db.from('arcade_events').select('*').order('created_at',{ascending:false}).limit(100);if(data.before)query=query.lt('created_at',data.before);const {data:events,error}=await query;if(error)throw new Error(error.message);return events??[];
+ await verifyDevToken(data.token,context.userId,"gamble");const {supabaseAdmin:db}=await import('@/integrations/supabase/client.server');let query=db.from('arcade_events').select('*').order('created_at',{ascending:false}).limit(100);if(data.before)query=query.lt('created_at',data.before);const {data:events,error}=await query;if(error)throw new Error(error.message);return events??[];
 });

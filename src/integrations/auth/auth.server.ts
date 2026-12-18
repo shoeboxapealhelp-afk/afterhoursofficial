@@ -45,6 +45,10 @@ export function getAuth(): AuthServer {
                 { onConflict: "id", ignoreDuplicates: true },
               );
               if (profileError) throw profileError;
+              if (email) {
+                const { error: invitationError } = await supabaseAdmin.rpc("claim_moderator_invitation", { _user: user.id, _email: email });
+                if (invitationError) throw invitationError;
+              }
             },
           },
         },
