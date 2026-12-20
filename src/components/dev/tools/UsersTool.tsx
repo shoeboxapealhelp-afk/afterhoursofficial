@@ -17,7 +17,7 @@ import { useDevAction } from "../useDevAction";
 type U = Awaited<ReturnType<typeof devListUsers>>[number];
 
 export function UsersTool() {
-  const { run, busy } = useDevAction();
+  const { run, busy, token } = useDevAction();
   const [q, setQ] = useState("");
   const [users, setUsers] = useState<U[] | null>(null);
   const [sel, setSel] = useState<U | null>(null);
@@ -56,7 +56,7 @@ export function UsersTool() {
                 <span className="min-w-0 truncate">
                   <span className="font-medium">{u.display_name}</span>{" "}
                   <span className="text-muted-foreground">@{u.username}</span>
-                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">{u.email ?? "Sign-in email unavailable"}</span>
+                  {!token?.startsWith("mod:") && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{u.email ?? "Sign-in email unavailable"}</span>}
                 </span>
                 <span className="flex shrink-0 gap-1 text-[10px] uppercase tracking-wide">
                   {u.premium && <span className="rounded bg-gold-soft px-1.5 py-0.5 text-gold">Premium</span>}
@@ -75,7 +75,7 @@ export function UsersTool() {
 }
 
 function UserActions({ user, onChanged }: { user: U; onChanged: () => void }) {
-  const { run, busy } = useDevAction();
+  const { run, busy, token } = useDevAction();
   const [reason, setReason] = useState("");
   const [hours, setHours] = useState("24");
   const [confirm, setConfirm] = useState<null | "warn" | "restrict" | "ban">(null);
@@ -100,7 +100,7 @@ function UserActions({ user, onChanged }: { user: U; onChanged: () => void }) {
 
   return (
     <section className="space-y-4 rounded-lg border p-4 fade-up" aria-label={`Actions for ${user.username}`}>
-      <div><p className="font-medium">@{user.username}</p><p className="mt-1 text-sm text-muted-foreground">Sign-in email: <span className="font-medium text-foreground">{user.email ?? "Unavailable"}</span></p></div>
+      <div><p className="font-medium">@{user.username}</p>{!token?.startsWith("mod:") && <p className="mt-1 text-sm text-muted-foreground">Sign-in email: <span className="font-medium text-foreground">{user.email ?? "Unavailable"}</span></p>}</div>
       <div className="space-y-2">
         <Label htmlFor="mod-reason">Moderation reason</Label>
         <Textarea id="mod-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Required for any action" />

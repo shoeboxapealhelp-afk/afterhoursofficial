@@ -20,7 +20,7 @@ export const Route = createFileRoute("/auth")({
     redirect: safeRedirect(search["redirect"]),
     error: typeof search["error"] === "string" ? search["error"] : undefined,
     error_description: typeof search["error_description"] === "string" ? search["error_description"] : undefined,
-    dev: search["dev"] === "1" ? true : undefined,
+    dev: search["dev"] === "1" || search["dev"] === true ? true : undefined,
   }),
   head: () => ({
     meta: [
@@ -49,11 +49,11 @@ function GoogleMark() {
 }
 
 function AuthPage() {
-  const { mode = "signin", redirect, error, error_description: errorDescription } = Route.useSearch();
+  const { mode = "signin", redirect, error, error_description: errorDescription, dev } = Route.useSearch();
   const navigate = useNavigate();
   const router = useRouter();
   const { session, ready } = useAuth();
-  const [devOpen, setDevOpen] = useState(false);
+  const [devOpen, setDevOpen] = useState(!!dev);
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
