@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/mod")({
 });
 
 function ModRoute() {
-  const { tab = "tickets", id } = Route.useSearch();
+  const { tab = "arcade-tickets", id } = Route.useSearch();
   const navigate = Route.useNavigate();
-  return <ModeratorWorkspace tab={tab} selectedId={id} onTab={(next) => void navigate({ to: ".", search: (previous) => ({ ...previous, tab: next, id: undefined }) })} onSelect={(selected) => void navigate({ to: ".", search: (previous) => ({ ...previous, tab: "tickets", id: selected }) })} />;
+  return <ModeratorWorkspace tab={tab} selectedId={id} onTab={(next) => void navigate({ to: ".", search: (previous) => ({ ...previous, tab: next, id: undefined }) })} onSelect={(selected) => void navigate({ to: ".", search: (previous) => ({ ...previous, tab: "arcade-tickets", id: selected }) })} />;
 }

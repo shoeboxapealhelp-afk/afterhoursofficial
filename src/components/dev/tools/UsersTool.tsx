@@ -100,7 +100,7 @@ function UserActions({ user, onChanged }: { user: U; onChanged: () => void }) {
 
   return (
     <section className="space-y-4 rounded-lg border p-4 fade-up" aria-label={`Actions for ${user.username}`}>
-      <div><p className="font-medium">@{user.username}</p><p className="mt-1 text-sm text-muted-foreground">Sign-in email: <span className="font-medium text-foreground">{user.email ?? "Unavailable"}</span></p></div>
+      <div><p className="font-medium">@{user.username}</p>{!token?.startsWith("mod:") && <p className="mt-1 text-sm text-muted-foreground">Sign-in email: <span className="font-medium text-foreground">{user.email ?? "Unavailable"}</span></p>}</div>
       <div className="space-y-2">
         <Label htmlFor="mod-reason">Moderation reason</Label>
         <Textarea id="mod-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Required for any action" />

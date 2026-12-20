@@ -59,9 +59,9 @@ export function ChatView({ kind, id, uid, disabled, boostCount = 0, canManage = 
   const staff = useQuery({
     queryKey: ["my-staff-role", uid],
     queryFn: async () => {
-      const { data, error } = await supabase.from("user_roles").select("id").eq("user_id", uid).in("role", ["admin", "moderator"]).limit(1);
+      const { data, error } = await supabase.rpc("staff_has_permission", { _uid: uid, _permission: "messages" });
       if (error) throw error;
-      return !!data?.length;
+      return !!data;
     },
   });
   const pins = useGroupPins(id, kind === "group");
