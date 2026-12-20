@@ -14,6 +14,14 @@ import { endStaffSession, getStaffAccess, heartbeatStaffSession, startStaffSessi
 import { UsernameRequestsTool } from "./tools/UsernameRequestsTool";
 import { ModerationActionsPanel } from "./ModerationActionsPanel";
 import { KIND_LABEL, type TicketKind } from "@/lib/gamble/rules";
+import { StaffToolSession } from "./StaffToolSession";
+import { MODERATOR_TOOLS, canUseModeratorTool } from "@/lib/staff-permissions";
+import { UsersTool } from "./tools/UsersTool";
+import { GroupListTool, GroupMessageCheckerTool } from "./tools/GroupTools";
+import { GambleLogTool } from "./tools/GambleLogTool";
+import { ReportsTool } from "./tools/ReportsTool";
+import { ModerationLogTool } from "./tools/ModerationLogTool";
+import { MessagesTool } from "./tools/MessagesTool";
 import { formatChips } from "@/lib/gamble/chips";
 
 const MOD_KEY = "afterhours-mod-session";
@@ -25,7 +33,7 @@ export function ModeratorWorkspace({ tab, selectedId, onTab, onSelect }: { tab: 
   const startFn = useServerFn(startStaffSession);
   const heartbeatFn = useServerFn(heartbeatStaffSession);
   const endFn = useServerFn(endStaffSession);
-  const access = useQuery({ queryKey: ["staff-access"], queryFn: () => accessFn() });
+  const access = useQuery({ queryKey: ["staff-access"], queryFn: () => accessFn(), refetchInterval: 10000 });
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [lastActivity, setLastActivity] = useState(Date.now());
   const [now, setNow] = useState(Date.now());
@@ -38,7 +46,7 @@ export function ModeratorWorkspace({ tab, selectedId, onTab, onSelect }: { tab: 
   const start = useMutation({
     mutationFn: () => startFn({ data: { panel: "mod" } }),
     onSuccess: (id) => { const last = Date.now(); setSessionId(id); setLastActivity(last); setTimedOut(false); save(id, last); },
-    onError: (error) => toastError(error.message),
+    onError: (error) => { toastError(error.message); setTimedOut(true); },
   });
   const expire = useCallback(() => { setSessionId(null); setTimedOut(true); try { sessionStorage.removeItem(MOD_KEY); } catch { /* storage unavailable */ } }, []);
 
@@ -88,10 +96,13 @@ export function ModeratorWorkspace({ tab, selectedId, onTab, onSelect }: { tab: 
   if (access.isPending) return <div className="grid flex-1 place-items-center"><Loader2 className="animate-spin text-gold" aria-label="Checking staff access" /></div>;
   if (access.isError || (!access.data?.moderator && !access.data?.admin)) return <div className="grid flex-1 place-items-center p-8 text-center"><div><ShieldCheck className="mx-auto size-9 text-gold" /><h1 className="mt-3 font-display text-2xl">Moderator access required</h1><p className="mt-2 text-muted-foreground">This workspace is limited to current moderators and administrators.</p></div></div>;
   if (!sessionId && !timedOut) return <div className="grid flex-1 place-items-center"><Loader2 className="animate-spin text-gold" aria-label="Starting moderator session" /></div>;
+  const permissions = access.data.permissions;
+  const available = MODERATOR_TOOLS.filter((tool) => canUseModeratorTool(permissions, tool.id));
+  const selectedTab = canUseModeratorTool(permissions, tab === "tickets" ? "arcade-tickets" : tab) ? tab : available[0]?.id ?? "none";
   const remaining = Math.max(0, IDLE - (now - lastActivity));
   return <div className="min-h-[calc(100vh-4rem)] bg-background">
-    {sessionId && <><header className="flex flex-wrap items-center gap-3 border-b px-4 py-4 sm:px-6"><div className="min-w-0 flex-1"><h1 className="font-display text-2xl">Moderator command center</h1><p className="text-xs text-muted-foreground">Staff presence active · {Math.floor(remaining / 60000)}:{String(Math.floor((remaining % 60000) / 1000)).padStart(2, "0")} idle remaining</p></div><Button variant="outline" size="sm" onClick={() => { void endFn({ data: { sessionId } }).catch(() => {}); setSessionId(null); try { sessionStorage.removeItem(MOD_KEY); } catch { /* storage unavailable */ } }}><LogOut />End staff session</Button></header>
-      <Tabs value={tab} onValueChange={onTab} className="p-4 sm:p-6"><TabsList><TabsTrigger value="tickets">Tickets</TabsTrigger><TabsTrigger value="usernames">Username Requests</TabsTrigger></TabsList><TabsContent value="tickets" className="mt-4 grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)_310px]"><aside className="max-h-[calc(100vh-13rem)] overflow-y-auto rounded-xl border bg-background p-3"><StaffQueue selectedId={selectedId} onSelect={onSelect} /></aside><main className="min-w-0 rounded-xl border bg-background p-4">{selectedId ? <TicketsHub id={selectedId} onSelect={onSelect} onOpener={setOpener} /> : <div className="grid h-full min-h-80 place-items-center text-center text-muted-foreground"><div><Ticket className="mx-auto size-8 text-gold" /><p className="mt-3">Select a ticket from the queue.</p></div></div>}</main><aside className="max-h-[calc(100vh-13rem)] overflow-y-auto rounded-xl border bg-background p-4"><ModerationActionsPanel userId={opener} /></aside></TabsContent><TabsContent value="usernames" className="mt-4"><UsernameRequestsTool /></TabsContent></Tabs></>}
+    {sessionId && <StaffToolSession.Provider value={`mod:${sessionId}`}><header className="flex flex-wrap items-center gap-3 border-b px-4 py-4 sm:px-6"><div className="min-w-0 flex-1"><h1 className="font-display text-2xl">Moderator command center</h1><p className="text-xs text-muted-foreground">Staff presence active · {Math.floor(remaining / 60000)}:{String(Math.floor((remaining % 60000) / 1000)).padStart(2, "0")} idle remaining</p></div><Button variant="outline" size="sm" onClick={() => { void endFn({ data: { sessionId } }).catch(() => {}); setSessionId(null); setTimedOut(true); try { sessionStorage.removeItem(MOD_KEY); } catch { /* storage unavailable */ } }}><LogOut />End staff session</Button></header>
+      <Tabs value={selectedTab} onValueChange={onTab} className="p-4 sm:p-6"><TabsList className="flex h-auto flex-wrap justify-start">{available.map((tool) => <TabsTrigger key={tool.id} value={tool.id}>{tool.label}</TabsTrigger>)}</TabsList>{!available.length && <p className="mt-4 text-muted-foreground">No tools assigned. Ask Rupert to update your permissions.</p>}<TabsContent value="arcade-tickets" className="mt-4 grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)_310px]"><aside className="max-h-[calc(100vh-13rem)] overflow-y-auto rounded-xl border bg-background p-3"><StaffQueue selectedId={selectedId} onSelect={onSelect} /></aside><main className="min-w-0 rounded-xl border bg-background p-4">{selectedId ? <TicketsHub id={selectedId} onSelect={onSelect} onOpener={setOpener} /> : <div className="grid h-full min-h-80 place-items-center text-center text-muted-foreground"><div><Ticket className="mx-auto size-8 text-gold" /><p className="mt-3">Select a ticket from the queue.</p></div></div>}</main><aside className="max-h-[calc(100vh-13rem)] overflow-y-auto rounded-xl border bg-background p-4">{canUseModeratorTool(permissions, "users") && <ModerationActionsPanel userId={opener} />}</aside></TabsContent><TabsContent value="usernames" className="mt-4"><UsernameRequestsTool /></TabsContent>{available.filter((tool) => tool.id !== "arcade-tickets" && tool.id !== "usernames").map((tool) => <TabsContent key={tool.id} value={tool.id} className="mt-4">{tool.id === "users" ? <UsersTool /> : tool.id === "groups" ? <GroupListTool /> : tool.id === "group-checker" ? <GroupMessageCheckerTool /> : tool.id === "gamble" ? <GambleLogTool /> : tool.id === "reports" ? <ReportsTool openTool={(next) => { if (canUseModeratorTool(permissions, next)) onTab(next); }} /> : tool.id === "moderation" ? <ModerationLogTool /> : tool.id === "messages" ? <MessagesTool /> : null}</TabsContent>)}</Tabs></StaffToolSession.Provider>}
     <Dialog open={timedOut} onOpenChange={setTimedOut}><DialogContent className="max-w-sm"><DialogHeader><DialogTitle>Session Timed Out — Re-authenticate</DialogTitle><DialogDescription>Ten minutes passed without input. Your moderator presence is no longer active.</DialogDescription></DialogHeader><Button onClick={() => { setTimedOut(false); start.mutate(); }}>Start a fresh staff session</Button></DialogContent></Dialog>
   </div>;
 }

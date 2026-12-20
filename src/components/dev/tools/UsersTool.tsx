@@ -17,7 +17,7 @@ import { useDevAction } from "../useDevAction";
 type U = Awaited<ReturnType<typeof devListUsers>>[number];
 
 export function UsersTool() {
-  const { run, busy } = useDevAction();
+  const { run, busy, token } = useDevAction();
   const [q, setQ] = useState("");
   const [users, setUsers] = useState<U[] | null>(null);
   const [sel, setSel] = useState<U | null>(null);
@@ -56,7 +56,7 @@ export function UsersTool() {
                 <span className="min-w-0 truncate">
                   <span className="font-medium">{u.display_name}</span>{" "}
                   <span className="text-muted-foreground">@{u.username}</span>
-                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">{u.email ?? "Sign-in email unavailable"}</span>
+                  {!token?.startsWith("mod:") && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{u.email ?? "Sign-in email unavailable"}</span>}
                 </span>
                 <span className="flex shrink-0 gap-1 text-[10px] uppercase tracking-wide">
                   {u.premium && <span className="rounded bg-gold-soft px-1.5 py-0.5 text-gold">Premium</span>}
@@ -75,7 +75,7 @@ export function UsersTool() {
 }
 
 function UserActions({ user, onChanged }: { user: U; onChanged: () => void }) {
-  const { run, busy } = useDevAction();
+  const { run, busy, token } = useDevAction();
   const [reason, setReason] = useState("");
   const [hours, setHours] = useState("24");
   const [confirm, setConfirm] = useState<null | "warn" | "restrict" | "ban">(null);

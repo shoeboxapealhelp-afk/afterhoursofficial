@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { moderatorSetupSchema } from "./moderator-setup";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -172,7 +173,7 @@ export const updateModerator = createServerFn({ method: "POST" }).middleware([re
     if (error) throw new Error(error.message); return true;
   });
 export const provisionModerator = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
-  .inputValidator((v: unknown) => z.object({ applicationId: z.string().uuid(), email: z.string().trim().email().max(254).transform((e) => e.toLowerCase()), username: z.string().regex(/^[A-Za-z0-9_]{3,24}$/), confirmations: z.literal(2) }).parse(v))
+  .inputValidator((v: unknown) => moderatorSetupSchema.parse(v))
   .handler(async ({ context, data }) => {
     await requireRoot(context.userId, context.supabase);
     const { getIdentity } = await import("./identity.server");
