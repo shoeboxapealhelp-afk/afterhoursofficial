@@ -4,11 +4,13 @@ import { Loader2, Wrench } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { getSiteAccess } from "@/lib/site-access.functions";
 import { DevLoginDialog } from "@/components/dev/DevLoginDialog";
+import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 export function SiteAccessGate({ children }: { children: ReactNode }) {
+  const { session } = useAuth();
   const get = useServerFn(getSiteAccess);
   const [patch, setPatch] = useState(false);
-  const status = useQuery({ queryKey: ["site-access"], queryFn: () => get(), refetchInterval: 10000, retry: false });
+  const status = useQuery({ queryKey: ["site-access", session?.user.id], queryFn: () => get(), refetchInterval: 10000, retry: false });
   if (status.isPending) return <div className="grid min-h-screen place-items-center"><Loader2 className="animate-spin text-gold" aria-label="Checking site status" /></div>;
   if (status.isError) return <div className="grid min-h-screen place-items-center"><div className="text-center"><p>We couldn't check site access.</p><Button className="mt-4" onClick={() => void status.refetch()}>Try again</Button></div></div>;
   if (status.data.allowed) return children;
